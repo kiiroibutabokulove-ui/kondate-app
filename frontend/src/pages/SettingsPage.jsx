@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { saveSettings } from '../api/plans'
 import { useAuth } from '../components/AuthContext'
+import DislikedField from '../components/DislikedField'
+import { splitWords } from '../data/splitWords'
 
 /** 家族の条件。おまかせで献立を作る時に使う */
 export default function SettingsPage() {
@@ -11,6 +13,7 @@ export default function SettingsPage() {
   const [noSpicy, setNoSpicy] = useState(user.noSpicy)
   const [minutes, setMinutes] = useState(user.weekdayMaxMinutes ?? '')
   const [adventurous, setAdventurous] = useState(user.adventurousPerWeek)
+  const [disliked, setDisliked] = useState(user.dislikedIngredients.join('、'))
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -24,6 +27,7 @@ export default function SettingsPage() {
         noSpicy,
         weekdayMaxMinutes: minutes === '' ? null : Number(minutes),
         adventurousPerWeek: adventurous,
+        dislikedIngredients: splitWords(disliked),
       }))
       navigate(-1)
     } catch (e) {
@@ -48,6 +52,8 @@ export default function SettingsPage() {
           <input type="checkbox" checked={noSpicy} onChange={(e) => setNoSpicy(e.target.checked)} />
           辛い料理を入れない
         </label>
+
+        <DislikedField value={disliked} onChange={setDisliked} />
 
         <label htmlFor="minutes">平日の調理時間（1品あたり）</label>
         <select id="minutes" value={minutes} onChange={(e) => setMinutes(e.target.value)}>

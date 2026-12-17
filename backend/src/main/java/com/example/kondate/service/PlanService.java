@@ -15,7 +15,6 @@ import com.example.kondate.service.MenuPlanner.Conditions;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Objects;
 import java.util.Random;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,7 +66,7 @@ public class PlanService {
 		List<Dish> candidates = dishes.search(user, null, null, null, null, null, null);
 		List<String> unused = new MenuPlanner(candidates, columns, Conditions.of(user),
 				nutritionCalculator::imbalance, table, random)
-				.fill(firstDay, clean(ingredients));
+				.fill(firstDay, IngredientWords.clean(ingredients));
 		for (PlanItem item : plan.getItems()) {
 			item.setDish(table[item.getDayIndex()][columns.indexOf(item.getCategory())]);
 		}
@@ -123,14 +122,5 @@ public class PlanService {
 			throw new BadInputException("過ぎた日の献立は変えられません");
 		}
 		return item;
-	}
-
-	/** 前後の空白を取り、空の行と重なりを除く。 */
-	private static List<String> clean(List<String> ingredients) {
-		if (ingredients == null) {
-			return List.of();
-		}
-		return ingredients.stream().filter(Objects::nonNull).map(String::strip).filter(name -> !name.isEmpty())
-				.distinct().toList();
 	}
 }

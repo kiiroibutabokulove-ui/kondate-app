@@ -1,6 +1,9 @@
 package com.example.kondate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -133,6 +136,37 @@ class PlanApiTest extends ApiTestSupport {
 		settings("{\"familySize\":0,\"noSpicy\":false,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
 		settings("{\"familySize\":11,\"noSpicy\":false,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
 		settings("{\"noSpicy\":false,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 苦手な食材を使う料理はおまかせで出ない() throws Exception {
+		settings("{\"familySize\":4,\"noSpicy\":false,\"adventurousPerWeek\":2,\"dislikedIngredients\":[\" 人参 \",\"\",\"キノコ\",\"人参\"]}")
+				.andExpect(status().isOk()).andExpect(jsonPath("$.dislikedIngredients", contains("人参", "キノコ")));
+		mvc.perform(get("/api/me").session(hanako)).andExpect(jsonPath("$.dislikedIngredients", contains("人参", "キノコ")));
+		for (int i = 0; i < 5; i++) {
+			List<Integer> ids = JsonPath.read(body(generate("next", "{}")), "$.days[*].items[*].dish.id");
+			assertThat(ids).hasSize(21).allSatisfy(id -> assertThat(dishes.findById(id.longValue()).orElseThrow()
+					.getIngredients()).noneMatch(line -> List.of("にんじん", "しめじ", "えのき", "マッシュルーム")
+							.contains(line.getIngredient().getName())));
+		}
+		int item = JsonPath.read(body(find("next", hanako)), "$.days[0].items[0].id");
+		Long carrot = dishes.findByUserIsNullAndName("肉じゃが").orElseThrow().getId();
+		change(item, carrot, hanako).andExpect(status().isOk()); // 自分で選ぶ時は入れられる
+		settings("{\"familySize\":4,\"noSpicy\":false,\"adventurousPerWeek\":1}")
+				.andExpect(jsonPath("$.dislikedIngredients", hasSize(0)));
+		String many = "\"a\",".repeat(20) + "\"a\"";
+		settings("{\"familySize\":4,\"noSpicy\":false,\"adventurousPerWeek\":1,\"dislikedIngredients\":[" + many + "]}")
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 苦手な食材で何が外れるかを先に見られる() throws Exception {
+		mvc.perform(get("/api/dishes/disliked-check").param("words", "キノコ", "ドリアン").session(hanako))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.matches[0].ingredients", containsInAnyOrder("しめじ", "えのき", "マッシュルーム")))
+				.andExpect(jsonPath("$.matches[1].ingredients", hasSize(0)))
+				.andExpect(jsonPath("$.excludedDishes").value(greaterThan(5)));
+		mvc.perform(get("/api/dishes/disliked-check").param("words", "なす")).andExpect(status().isUnauthorized());
 	}
 
 	@Test

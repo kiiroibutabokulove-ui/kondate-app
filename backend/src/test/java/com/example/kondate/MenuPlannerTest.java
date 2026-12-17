@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 /** おまかせの選び方。くじ引きが入るので、大事な決まりは何度も繰り返して確かめる。 */
 class MenuPlannerTest {
 
-	static final Conditions FREE = new Conditions(false, null, 0);
+	static final Conditions FREE = new Conditions(false, null, 0, List.of());
 
 	final Category main = new Category("主菜");
 	final Category side = new Category("副菜");
@@ -100,7 +100,7 @@ class MenuPlannerTest {
 	@Test
 	void 合う料理が1つも無い欄は空になる() {
 		add(main, "激辛", 10, true);
-		fill(new Conditions(true, null, 0));
+		fill(new Conditions(true, null, 0, List.of()));
 		assertThat(all()).containsOnlyNulls();
 	}
 
@@ -108,9 +108,18 @@ class MenuPlannerTest {
 	void 辛いものNGなら辛い料理を入れない() {
 		addMany(3);
 		add(main, "激辛", 10, true).addIngredient(new Ingredient("唐辛子"), "1本");
-		fill(new Conditions(true, null, 2), "唐辛子");
+		fill(new Conditions(true, null, 2, List.of()), "唐辛子");
 		assertThat(all()).noneMatch(Dish::isSpicy);
 		assertThat(unused).containsExactly("唐辛子");
+	}
+
+	@RepeatedTest(20)
+	void 苦手な食材の料理は使いたい食材に書いても入れない() {
+		addMany(3);
+		add(main, "煮物", 10, false).addIngredient(new Ingredient("にんじん"), "1本");
+		fill(new Conditions(false, null, 2, List.of("人参")), "にんじん");
+		assertThat(all()).doesNotContainNull().noneMatch(dish -> dish.getName().equals("煮物"));
+		assertThat(unused).containsExactly("にんじん");
 	}
 
 	@RepeatedTest(20)
@@ -119,7 +128,7 @@ class MenuPlannerTest {
 		for (int i = 0; i < 20; i++) {
 			add(main, "長い" + i, 60, false).addIngredient(new Ingredient("牛すじ"), "1本");
 		}
-		fill(new Conditions(false, 30, 0), "牛すじ");
+		fill(new Conditions(false, 30, 0, List.of()), "牛すじ");
 		assertThat(Arrays.stream(week).limit(5).flatMap(Arrays::stream)).allMatch(d -> d.getCookMinutes() <= 30);
 		assertThat(week[5][0].getCookMinutes()).isEqualTo(60);
 	}
@@ -149,7 +158,7 @@ class MenuPlannerTest {
 		for (int i = 0; i < 5; i++) {
 			addMain("変わり種" + i, MainType.OTHER).setTaste("めずらしい味");
 		}
-		fill(new Conditions(false, null, 2));
+		fill(new Conditions(false, null, 2, List.of()));
 		assertThat(all().filter(Dish::isAdventurous)).hasSize(2);
 		assertThat(week[5][0].isAdventurous()).isTrue();
 		assertThat(week[6][0].isAdventurous()).isTrue();

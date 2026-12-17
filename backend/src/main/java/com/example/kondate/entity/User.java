@@ -1,11 +1,18 @@
 package com.example.kondate.entity;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
 import org.hibernate.annotations.ColumnDefault;
 
 /** 利用者。1アカウント＝1家庭。 */
@@ -39,6 +46,13 @@ public class User {
 	@Column(nullable = false)
 	@ColumnDefault("4")
 	private int familySize = 4;
+
+	/** 苦手な食材。この食材を使う料理は、おまかせで選ばない。 */
+	@ElementCollection(fetch = FetchType.EAGER)
+	@CollectionTable(name = "disliked_ingredients", joinColumns = @JoinColumn(name = "user_id"))
+	@OrderColumn(name = "position")
+	@Column(name = "name", nullable = false, length = 50)
+	private List<String> dislikedIngredients = new ArrayList<>();
 
 	protected User() {
 	}
@@ -76,10 +90,16 @@ public class User {
 		return familySize;
 	}
 
-	public void changeSettings(int familySize, boolean noSpicy, Integer weekdayMaxMinutes, int adventurousPerWeek) {
+	public List<String> getDislikedIngredients() {
+		return dislikedIngredients;
+	}
+
+	public void changeSettings(int familySize, boolean noSpicy, Integer weekdayMaxMinutes, int adventurousPerWeek,
+			List<String> dislikedIngredients) {
 		this.familySize = familySize;
 		this.noSpicy = noSpicy;
 		this.weekdayMaxMinutes = weekdayMaxMinutes;
 		this.adventurousPerWeek = adventurousPerWeek;
+		this.dislikedIngredients = new ArrayList<>(dislikedIngredients);
 	}
 }

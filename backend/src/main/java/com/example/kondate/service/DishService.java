@@ -1,6 +1,7 @@
 package com.example.kondate.service;
 
 import com.example.kondate.dto.DishDetail;
+import com.example.kondate.dto.DislikedCheck;
 import com.example.kondate.dto.DishForm;
 import com.example.kondate.dto.DishSummary;
 import com.example.kondate.entity.Category;
@@ -62,6 +63,19 @@ public class DishService {
 	@Transactional(readOnly = true)
 	public DishDetail detail(User user, Long id) {
 		return toDetail(findVisible(user, id), user);
+	}
+
+	/** 苦手な食材の言葉が、どの材料に当たり、何品の料理が外れるか。 */
+	@Transactional(readOnly = true)
+	public DislikedCheck checkDisliked(User user, List<String> words) {
+		List<Dish> visible = dishes.search(user, null, null, null, null, null, null);
+		List<String> names = visible.stream().flatMap(dish -> dish.getIngredients().stream())
+				.map(line -> line.getIngredient().getName()).distinct().toList();
+		List<String> cleaned = IngredientWords.clean(words);
+		List<DislikedCheck.Match> matches = cleaned.stream().map(word -> new DislikedCheck.Match(word,
+				names.stream().filter(name -> IngredientWords.matches(word, name)).toList())).toList();
+		int excluded = (int) visible.stream().filter(dish -> IngredientWords.uses(dish, cleaned)).count();
+		return new DislikedCheck(matches, excluded, visible.size());
 	}
 
 	/** 家族の人数分の量にした料理。自分で書いた作り方の文は、変えずにそのまま出す。 */

@@ -319,3 +319,9 @@ summary.ingredient-line > :first-child, .word { text-decoration: underline dotte
   .main-nav a { flex: 1; padding: 0.6rem 0; border-bottom: 4px solid transparent; border-radius: 0; text-align: center; }
   .main-nav a.active { border-color: var(--main); background: none; color: var(--main-dark); }
 }
+
+/* 苦手な食材で、何が外れるか */
+.disliked-result { margin: 0.5rem 0; padding: 0.75rem 1rem; border-radius: 10px; background: var(--paper); font-size: 0.9rem; }
+.disliked-result ul { margin: 0; padding: 0; list-style: none; }
+.disliked-result b { margin-right: 0.75rem; }
+.disliked-result p { margin: 0.5rem 0 0; }

@@ -1,9 +1,11 @@
 package com.example.kondate.controller;
 
 import com.example.kondate.dto.DishDetail;
+import com.example.kondate.dto.DislikedCheck;
 import com.example.kondate.dto.DishForm;
 import com.example.kondate.dto.DishSummary;
 import com.example.kondate.entity.User;
+import com.example.kondate.service.BadInputException;
 import com.example.kondate.service.DishService;
 import com.example.kondate.service.UserService;
 import jakarta.validation.Valid;
@@ -41,6 +43,15 @@ public class DishController {
 			@RequestParam(required = false) String ingredient, Authentication authentication) {
 		return dishService.search(userService.current(authentication), category, genre, maxMinutes, spicy,
 				adventurous, ingredient);
+	}
+
+	/** 苦手な食材を保存する前に、何が外れるかを見る。 */
+	@GetMapping("/disliked-check")
+	public DislikedCheck checkDisliked(@RequestParam List<String> words, Authentication authentication) {
+		if (words.size() > 20) {
+			throw new BadInputException("苦手な食材は20個までにしてください");
+		}
+		return dishService.checkDisliked(userService.current(authentication), words);
 	}
 
 	/** forFamily を付けると、4人分で書いた量を家族の人数分に直して返す。 */

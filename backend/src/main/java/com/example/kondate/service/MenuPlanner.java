@@ -45,10 +45,12 @@ public class MenuPlanner {
 			"中華", "アジア風", "韓国風", "アジア風", "エスニック", "アジア風");
 
 	/** 家族の条件。weekdayMaxMinutes が null なら上限なし。 */
-	public record Conditions(boolean noSpicy, Integer weekdayMaxMinutes, int adventurousPerWeek) {
+	public record Conditions(boolean noSpicy, Integer weekdayMaxMinutes, int adventurousPerWeek,
+			List<String> dislikedIngredients) {
 
 		public static Conditions of(User user) {
-			return new Conditions(user.isNoSpicy(), user.getWeekdayMaxMinutes(), user.getAdventurousPerWeek());
+			return new Conditions(user.isNoSpicy(), user.getWeekdayMaxMinutes(), user.getAdventurousPerWeek(),
+					user.getDislikedIngredients());
 		}
 	}
 
@@ -68,7 +70,9 @@ public class MenuPlanner {
 	 */
 	public MenuPlanner(List<Dish> candidates, List<Category> categories, Conditions conditions,
 			ToDoubleFunction<List<Dish>> imbalance, Dish[][] week, Random random) {
-		this.candidates = new ArrayList<>(candidates);
+		this.candidates = candidates.stream()
+				.filter(dish -> !IngredientWords.uses(dish, conditions.dislikedIngredients()))
+				.collect(Collectors.toCollection(ArrayList::new));
 		Collections.shuffle(this.candidates, random); // 先頭から選べば、毎回ちがう献立になる
 		this.categories = categories;
 		this.conditions = conditions;
@@ -97,8 +101,7 @@ public class MenuPlanner {
 
 	/** 食材の入った料理を1品入れる。もう入っていれば何もしない。 */
 	private boolean placeWanted(int firstDay, String ingredient) {
-		Predicate<Dish> uses = dish -> dish.getIngredients().stream()
-				.anyMatch(line -> line.getIngredient().getName().contains(ingredient));
+		Predicate<Dish> uses = dish -> IngredientWords.uses(dish, List.of(ingredient));
 		if (IntStream.range(firstDay, DAYS).mapToObj(day -> week[day]).flatMap(Arrays::stream)
 				.anyMatch(dish -> dish != null && uses.test(dish))) {
 			return true;

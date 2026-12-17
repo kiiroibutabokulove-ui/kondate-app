@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { splitWords } from '../data/splitWords'
 import { useAuth } from './AuthContext'
 
 /** おまかせで献立を作るボタンと、使いたい食材の入力 */
@@ -14,8 +15,7 @@ export default function GenerateForm({ hasPlan, isThisWeek, onGenerate }) {
     setError('')
     setSending(true)
     try {
-      // 「キャベツ、豚 もやし」のように、読点か空白で区切って書ける
-      await onGenerate(text.split(/[、,，\s]+/).filter(Boolean))
+      await onGenerate(splitWords(text))
       setConfirming(false)
     } catch (e) {
       setError(e.message)
@@ -37,6 +37,7 @@ export default function GenerateForm({ hasPlan, isThisWeek, onGenerate }) {
       <p className="conditions">
         {[
           `${user.familySize}人分`,
+          ...(user.dislikedIngredients.length > 0 ? [`${user.dislikedIngredients.join('・')}なし`] : []),
           user.noSpicy ? '辛いものなし' : '辛いものあり',
           user.weekdayMaxMinutes ? `平日は1品${user.weekdayMaxMinutes}分まで` : '時間の上限なし',
           user.adventurousPerWeek ? `変わり種は週${user.adventurousPerWeek}品まで` : '変わり種なし',
