@@ -163,8 +163,8 @@ class DishApiTest extends ApiTestSupport {
 	}
 
 	@Test
-	void 共通の料理は100品ですべてにコツがある() {
-		assertThat(dishes.findAll()).hasSize(100)
+	void 共通の料理は113品ですべてにコツがある() {
+		assertThat(dishes.findAll()).hasSize(113)
 				.allSatisfy(d -> assertThat(d.getTip()).as(d.getName()).isNotBlank());
 	}
 

@@ -30,7 +30,9 @@ public class InitialDataLoader implements ApplicationRunner {
 			// 国・地域
 			"和食", "洋食", "中華", "韓国風", "イタリアン", "フレンチ", "エスニック",
 			// 料理の形
-			"丼・ごはん", "麺", "パスタ", "鍋", "カレー・シチュー");
+			"丼・ごはん", "麺", "パスタ", "鍋", "カレー・シチュー",
+			// 使う物
+			"缶詰");
 
 	private final CategoryRepository categories;
 	private final DishRepository dishes;
@@ -71,7 +73,10 @@ public class InitialDataLoader implements ApplicationRunner {
 	/** 1行＝「種類,料理名,分,辛い,肉魚,ジャンル;ジャンル,材料:分量;材料:分量,手順|手順,コツ,どんな味」 */
 	private void saveDish(String[] cells) {
 		Dish dish = dishes.findByUserIsNullAndName(cells[1]).orElseGet(() -> newDish(cells));
-		// 文章は、ファイルを直したら次の起動で新しくなる
+		// ジャンルと文章は、ファイルを直したら次の起動で新しくなる
+		for (String genre : cells[5].split(";")) {
+			dish.addGenre(genres.findByName(genre).orElseThrow());
+		}
 		dish.setSteps(cells[7].replace('|', '\n'));
 		dish.setTip(cells[8]);
 		dish.setTaste(cells[9].isEmpty() ? null : cells[9]);
@@ -87,9 +92,6 @@ public class InitialDataLoader implements ApplicationRunner {
 			case "その他" -> MainType.OTHER;
 			default -> null;
 		});
-		for (String genre : cells[5].split(";")) {
-			dish.addGenre(genres.findByName(genre).orElseThrow());
-		}
 		for (String item : cells[6].split(";")) {
 			String[] nameAndAmount = item.split(":");
 			dish.addIngredient(findOrCreateIngredient(nameAndAmount[0]), nameAndAmount[1]);
