@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { request } from '../api/client'
 import { checkBought } from '../api/plans'
+import { useAuth } from '../components/AuthContext'
 import ShoppingItem from '../components/ShoppingItem'
+import ShoppingMemo from '../components/ShoppingMemo'
 import WeekTabs from '../components/WeekTabs'
 import { useFetch } from '../hooks/useFetch'
 
@@ -10,6 +12,7 @@ const SEASONINGS = '調味料・油・粉'
 
 /** 1週間分の買い物リスト。売り場ごとに並べ、買った物に印を付ける */
 export default function ShoppingPage() {
+  const { familySize } = useAuth().user
   const [params, setParams] = useSearchParams()
   const week = params.get('week') === 'next' ? 'next' : 'this'
   const path = `/api/plans/shopping-list?week=${week}`
@@ -44,6 +47,9 @@ export default function ShoppingPage() {
   return (
     <>
       <h1>買い物リスト</h1>
+      <ShoppingMemo />
+
+      <h2>献立の材料</h2>
       <WeekTabs week={week} onChange={(w) => setParams(w === 'next' ? { week: 'next' } : {}, { replace: true })} />
 
       {error && <p className="error" role="alert">{error.message}</p>}
@@ -57,13 +63,15 @@ export default function ShoppingPage() {
       {!loading && items.length > 0 && (
         <>
           <div className="result-row">
-            <p role="status">{left === 0 ? '全部そろいました' : `あと${left}つ（全部で${items.length}）`}</p>
+            <p role="status">{left === 0 ? '全部そろいました' : `あと${left}点（全部で${items.length}点）`}</p>
             <label className="check">
               <input type="checkbox" checked={hideBought} onChange={(e) => setHideBought(e.target.checked)} />
               買った物をかくす
             </label>
           </div>
-          {week === 'this' && <p className="hint">今日から日曜までの、4人分の材料です。過ぎた日の分は入りません。</p>}
+          <p className="hint">
+            {week === 'this' ? `今日から日曜までの、${familySize}人分の材料です。過ぎた日の分は入りません。` : `${familySize}人分の材料です。`}
+          </p>
           {sections.map((section) => (
             <section key={section.shop} className="shop">
               <h2>{section.shop}</h2>

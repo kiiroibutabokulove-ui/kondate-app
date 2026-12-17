@@ -3,3 +3,6 @@ spring:
   datasource:
     url: jdbc:h2:mem:kondate-test
     password: ""
+  # テストではMockHttpSessionでログインを表すので、DBに置く仕組みは外す（SessionTestでだけ使う）
+  autoconfigure:
+    exclude: org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration

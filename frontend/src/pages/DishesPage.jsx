@@ -19,7 +19,7 @@ export default function DishesPage() {
   return (
     <>
       <div className="title-row">
-        <h1>料理</h1>
+        <h1>料理を探す</h1>
         <Link className="button" to="/dishes/new">料理を登録</Link>
       </div>
       <DishFilter params={params} onChange={changeFilter} />

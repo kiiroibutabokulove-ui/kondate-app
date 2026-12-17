@@ -6,6 +6,11 @@ import jakarta.validation.constraints.NotNull;
 
 /** 家族の条件。weekdayMaxMinutes が null なら上限なし。 */
 public record SettingsForm(
+		@NotNull(message = "家族の人数を選んでください")
+		@Min(value = 1, message = "家族の人数は1〜10人で選んでください")
+		@Max(value = 10, message = "家族の人数は1〜10人で選んでください")
+		Integer familySize,
+
 		boolean noSpicy,
 
 		@Min(value = 1, message = "平日の調理時間は1分以上にしてください")

@@ -36,6 +36,7 @@ export default function GenerateForm({ hasPlan, isThisWeek, onGenerate }) {
       <input id="wanted" value={text} maxLength={200} placeholder="キャベツ、豚、もやし" onChange={(e) => setText(e.target.value)} />
       <p className="conditions">
         {[
+          `${user.familySize}人分`,
           user.noSpicy ? '辛いものなし' : '辛いものあり',
           user.weekdayMaxMinutes ? `平日は1品${user.weekdayMaxMinutes}分まで` : '時間の上限なし',
           user.adventurousPerWeek ? `変わり種は週${user.adventurousPerWeek}品まで` : '変わり種なし',

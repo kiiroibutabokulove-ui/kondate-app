@@ -19,11 +19,11 @@ export default function Header() {
   return (
     <header className="header">
       <Link to="/" className="logo">献立メーカー</Link>
-      {/* スマホでは画面の下に固定する */}
+      {/* スマホでは2段目に置き、画面を送っても上に残す */}
       <nav className="main-nav" aria-label="メニュー">
         <NavLink to="/" end>献立</NavLink>
-        <NavLink to="/shopping">買い物</NavLink>
-        <NavLink to="/dishes">料理</NavLink>
+        <NavLink to="/shopping">買い物リスト</NavLink>
+        <NavLink to="/dishes">料理を探す</NavLink>
       </nav>
       <div className="header-user">
         {error && <span className="error" role="alert">{error}</span>}

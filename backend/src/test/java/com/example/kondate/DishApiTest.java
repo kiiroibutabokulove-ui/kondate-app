@@ -78,6 +78,16 @@ class DishApiTest extends ApiTestSupport {
 	}
 
 	@Test
+	void 家族の人数分の量で見られる_編集用には4人分のまま出す() throws Exception {
+		sendJson(put("/api/me/settings"), "{\"familySize\":3,\"noSpicy\":false,\"adventurousPerWeek\":1}")
+				.andExpect(status().isOk()).andExpect(jsonPath("$.familySize").value(3));
+		mvc.perform(get("/api/dishes/" + commonDishId + "?forFamily=true").session(hanako))
+				.andExpect(jsonPath("$.ingredients[0].amount").value("300g"));
+		mvc.perform(get("/api/dishes/" + commonDishId).session(hanako))
+				.andExpect(jsonPath("$.ingredients[0].amount").value("400g"));
+	}
+
+	@Test
 	void 登録した料理が詳細と一覧に出る() throws Exception {
 		long id = create("[{\"name\":\"豚こま切れ肉\",\"amount\":\"200g\"},{\"name\":\"\",\"amount\":\"\"}]");
 		mvc.perform(get("/api/dishes/" + id).session(hanako)).andExpect(status().isOk())

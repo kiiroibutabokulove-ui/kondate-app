@@ -16,6 +16,12 @@ spring:
     properties:
       # 一覧のジャンルなどを、1品ずつではなくまとめて読む
       hibernate.default_batch_fetch_size: 50
+  session:
+    # ログインの状態をデータベースに置くので、アプリを起動し直してもログインしたままになる
+    timeout: 30d
+    jdbc:
+      initialize-schema: always
+      schema: classpath:session-schema.sql
 server:
   # このパソコンの中からだけ受け付ける（スマホからの通信は、画面側のViteが受けて渡す）
   address: localhost
@@ -23,5 +29,7 @@ server:
   servlet:
     session:
       cookie:
+        # ブラウザを閉じても、ログインから30日は覚えておく
+        max-age: 30d
         # よそのサイトから送られた操作にはログイン情報を付けない
         same-site: lax

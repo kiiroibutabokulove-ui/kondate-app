@@ -3,6 +3,7 @@ package com.example.kondate.controller;
 import com.example.kondate.dto.DishDetail;
 import com.example.kondate.dto.DishForm;
 import com.example.kondate.dto.DishSummary;
+import com.example.kondate.entity.User;
 import com.example.kondate.service.DishService;
 import com.example.kondate.service.UserService;
 import jakarta.validation.Valid;
@@ -42,9 +43,12 @@ public class DishController {
 				adventurous, ingredient);
 	}
 
+	/** forFamily を付けると、4人分で書いた量を家族の人数分に直して返す。 */
 	@GetMapping("/{id}")
-	public DishDetail detail(@PathVariable Long id, Authentication authentication) {
-		return dishService.detail(userService.current(authentication), id);
+	public DishDetail detail(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean forFamily,
+			Authentication authentication) {
+		User user = userService.current(authentication);
+		return forFamily ? dishService.detailForFamily(user, id) : dishService.detail(user, id);
 	}
 
 	@PostMapping

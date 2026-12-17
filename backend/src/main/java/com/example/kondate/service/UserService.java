@@ -46,7 +46,7 @@ public class UserService implements UserDetailsService {
 
 	public User changeSettings(Authentication authentication, SettingsForm form) {
 		User user = current(authentication);
-		user.changeSettings(form.noSpicy(), form.weekdayMaxMinutes(), form.adventurousPerWeek());
+		user.changeSettings(form.familySize(), form.noSpicy(), form.weekdayMaxMinutes(), form.adventurousPerWeek());
 		return users.save(user);
 	}
 

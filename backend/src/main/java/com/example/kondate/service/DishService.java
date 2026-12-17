@@ -64,6 +64,14 @@ public class DishService {
 		return toDetail(findVisible(user, id), user);
 	}
 
+	/** 家族の人数分の量にした料理。自分で書いた作り方の文は、変えずにそのまま出す。 */
+	@Transactional(readOnly = true)
+	public DishDetail detailForFamily(User user, Long id) {
+		DishDetail dish = detail(user, id);
+		Portion portion = new Portion(user.getFamilySize());
+		return dish.withAmounts(portion::amount, dish.mine() ? dish.steps() : portion.steps(dish.steps()));
+	}
+
 	@Transactional
 	public DishDetail create(User user, DishForm form) {
 		Dish dish = new Dish(user, findCategory(form), form.name().strip(), form.cookMinutes(), form.spicy());

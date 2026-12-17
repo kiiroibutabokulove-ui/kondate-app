@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { deleteDish } from '../api/dishes'
+import { useAuth } from '../components/AuthContext'
 import CookTime from '../components/CookTime'
 import IngredientList from '../components/IngredientList'
 import NutritionAmounts from '../components/NutritionAmounts'
@@ -8,12 +9,16 @@ import NutritionNote from '../components/NutritionNote'
 import StepText from '../components/StepText'
 import { useFetch } from '../hooks/useFetch'
 
+/** レシピは4人分で書く決まり */
+const RECIPE_SERVINGS = 4
+
 /** 料理の詳細。材料と作り方を見る */
 export default function DishPage() {
   const { id } = useParams()
+  const { familySize } = useAuth().user
   const { state } = useLocation()
   const navigate = useNavigate()
-  const { data: dish, error, loading } = useFetch(`/api/dishes/${id}`)
+  const { data: dish, error, loading } = useFetch(`/api/dishes/${id}?forFamily=true`)
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -52,7 +57,13 @@ export default function DishPage() {
 
           {dish.taste && <p className="taste"><b>どんな味？</b>{dish.taste}</p>}
 
-          <h2>材料（4人分）</h2>
+          <h2>材料（{familySize}人分）</h2>
+          {familySize !== RECIPE_SERVINGS && (
+            <p className="hint">
+              {RECIPE_SERVINGS}人分のレシピから計算した目安です。火の通る時間は、量に合わせて様子を見てください。
+              {dish.mine && dish.steps && `作り方の文は、書いた時のまま（${RECIPE_SERVINGS}人分）です。`}
+            </p>
+          )}
           {dish.ingredients.length === 0 ? <p>まだ書かれていません。</p> : (
             <IngredientList ingredients={dish.ingredients} />
           )}

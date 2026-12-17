@@ -7,6 +7,7 @@ import { useAuth } from '../components/AuthContext'
 export default function SettingsPage() {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
+  const [familySize, setFamilySize] = useState(user.familySize)
   const [noSpicy, setNoSpicy] = useState(user.noSpicy)
   const [minutes, setMinutes] = useState(user.weekdayMaxMinutes ?? '')
   const [adventurous, setAdventurous] = useState(user.adventurousPerWeek)
@@ -19,6 +20,7 @@ export default function SettingsPage() {
     setSending(true)
     try {
       setUser(await saveSettings({
+        familySize,
         noSpicy,
         weekdayMaxMinutes: minutes === '' ? null : Number(minutes),
         adventurousPerWeek: adventurous,
@@ -33,8 +35,15 @@ export default function SettingsPage() {
   return (
     <>
       <h1>家族の条件</h1>
-      <p>おまかせで献立を作る時に使います。今ある献立は変わりません。</p>
       <form className="dish-form" onSubmit={handleSubmit}>
+        <label htmlFor="family">家族の人数</label>
+        <select id="family" value={familySize} onChange={(e) => setFamilySize(Number(e.target.value))}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}人</option>)}
+        </select>
+        <p className="hint">料理の材料と買い物リストの量が、この人数分になります。今ある献立にもすぐに効きます。</p>
+
+        <h2>おまかせで献立を作る時の条件</h2>
+        <p className="hint">今ある献立は変わりません。</p>
         <label className="check">
           <input type="checkbox" checked={noSpicy} onChange={(e) => setNoSpicy(e.target.checked)} />
           辛い料理を入れない

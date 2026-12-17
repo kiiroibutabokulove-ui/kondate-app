@@ -35,6 +35,11 @@ public class User {
 	@ColumnDefault("1")
 	private int adventurousPerWeek = 1;
 
+	/** 家族の人数。材料と買い物の量を、この人数分で出す。 */
+	@Column(nullable = false)
+	@ColumnDefault("4")
+	private int familySize = 4;
+
 	protected User() {
 	}
 
@@ -67,7 +72,12 @@ public class User {
 		return adventurousPerWeek;
 	}
 
-	public void changeSettings(boolean noSpicy, Integer weekdayMaxMinutes, int adventurousPerWeek) {
+	public int getFamilySize() {
+		return familySize;
+	}
+
+	public void changeSettings(int familySize, boolean noSpicy, Integer weekdayMaxMinutes, int adventurousPerWeek) {
+		this.familySize = familySize;
 		this.noSpicy = noSpicy;
 		this.weekdayMaxMinutes = weekdayMaxMinutes;
 		this.adventurousPerWeek = adventurousPerWeek;

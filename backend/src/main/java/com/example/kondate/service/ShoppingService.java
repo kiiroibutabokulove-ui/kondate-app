@@ -48,7 +48,7 @@ public class ShoppingService {
 		Map<String, List<ShoppingList.Item>> byShop = new LinkedHashMap<>();
 		SHOPS.forEach(shop -> byShop.put(shop, new ArrayList<>()));
 		plan.ifPresent(found -> collect(found).forEach((ingredient, uses) ->
-				byShop.get(shopOf(ingredient)).add(toItem(ingredient, uses))));
+				byShop.get(shopOf(ingredient)).add(toItem(ingredient, uses, new Portion(user.getFamilySize())))));
 		return new ShoppingList(plan.isPresent(), byShop.entrySet().stream()
 				.filter(entry -> !entry.getValue().isEmpty())
 				.map(entry -> new ShoppingList.Section(entry.getKey(), entry.getValue())).toList());
@@ -88,10 +88,10 @@ public class ShoppingService {
 		return uses;
 	}
 
-	private ShoppingList.Item toItem(Ingredient ingredient, List<Use> uses) {
+	private ShoppingList.Item toItem(Ingredient ingredient, List<Use> uses, Portion portion) {
 		List<Use> left = uses.stream().filter(use -> !use.item().getBought().contains(ingredient)).toList();
 		Food food = foods.find(ingredient.getName());
-		AmountTotal total = new AmountTotal(food == null ? Map.of() : food.unitGrams());
+		AmountTotal total = new AmountTotal(food == null ? Map.of() : food.unitGrams(), portion.scale());
 		(left.isEmpty() ? uses : left).forEach(use -> total.add(use.amount()));
 		return new ShoppingList.Item(ingredient.getId(), ingredient.getName(), total.toString(),
 				uses.stream().map(use -> use.item().getDish().getName()).distinct().toList(),

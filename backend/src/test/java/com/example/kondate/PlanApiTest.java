@@ -114,7 +114,7 @@ class PlanApiTest extends ApiTestSupport {
 
 	@Test
 	void 使いたい食材と家族の条件が効く() throws Exception {
-		settings("{\"noSpicy\":true,\"weekdayMaxMinutes\":20,\"adventurousPerWeek\":0}").andExpect(status().isOk())
+		settings("{\"familySize\":4,\"noSpicy\":true,\"weekdayMaxMinutes\":20,\"adventurousPerWeek\":0}").andExpect(status().isOk())
 				.andExpect(jsonPath("$.weekdayMaxMinutes").value(20));
 		String made = body(generate("next", "{\"ingredients\":[\" もやし \",\"\",\"ドリアン\"]}")
 				.andExpect(jsonPath("$.unusedIngredients[0]").value("ドリアン"))
@@ -126,10 +126,13 @@ class PlanApiTest extends ApiTestSupport {
 
 	@Test
 	void 家族の条件は空なら上限なしでおかしな値は断る() throws Exception {
-		settings("{\"noSpicy\":false,\"weekdayMaxMinutes\":null,\"adventurousPerWeek\":2}").andExpect(status().isOk())
+		settings("{\"familySize\":4,\"noSpicy\":false,\"weekdayMaxMinutes\":null,\"adventurousPerWeek\":2}").andExpect(status().isOk())
 				.andExpect(jsonPath("$.weekdayMaxMinutes").doesNotExist());
-		settings("{\"noSpicy\":false,\"weekdayMaxMinutes\":0,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
-		settings("{\"noSpicy\":false,\"adventurousPerWeek\":3}").andExpect(status().isBadRequest());
+		settings("{\"familySize\":4,\"noSpicy\":false,\"weekdayMaxMinutes\":0,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
+		settings("{\"familySize\":4,\"noSpicy\":false,\"adventurousPerWeek\":3}").andExpect(status().isBadRequest());
+		settings("{\"familySize\":0,\"noSpicy\":false,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
+		settings("{\"familySize\":11,\"noSpicy\":false,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
+		settings("{\"noSpicy\":false,\"adventurousPerWeek\":1}").andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -197,7 +200,7 @@ class PlanApiTest extends ApiTestSupport {
 
 	@Test
 	void おまかせで差し替えると家族の条件に合う別の料理になる() throws Exception {
-		settings("{\"noSpicy\":true,\"weekdayMaxMinutes\":20,\"adventurousPerWeek\":0}");
+		settings("{\"familySize\":4,\"noSpicy\":true,\"weekdayMaxMinutes\":20,\"adventurousPerWeek\":0}");
 		int item = JsonPath.read(body(generate("next", "{}")), "$.days[0].items[0].id");
 		int current = JsonPath.read(body(find("next", hanako)), "$.days[0].items[0].dish.id");
 		for (int i = 0; i < 20; i++) {
