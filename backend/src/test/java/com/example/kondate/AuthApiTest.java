@@ -7,42 +7,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional // テストごとにデータを元へ戻す
-class AuthApiTest {
-
-	private static final String PASSWORD = "test-pass-123";
-
-	@Autowired
-	MockMvc mvc;
+class AuthApiTest extends ApiTestSupport {
 
 	@Autowired
 	JdbcTemplate jdbc;
-
-	private ResultActions send(String path, String username, String password, MockHttpSession session) throws Exception {
-		String json = "{\"username\":\"%s\",\"password\":\"%s\"}".formatted(username, password);
-		return mvc.perform(withCsrf(post(path)).session(session).contentType(MediaType.APPLICATION_JSON).content(json));
-	}
-
-	/** 画面と同じように、受け取ったトークンをクッキーとヘッダーの両方で送る。 */
-	private MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request) throws Exception {
-		Cookie token = mvc.perform(get("/api/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
-		return request.cookie(token).header("X-XSRF-TOKEN", token.getValue());
-	}
 
 	@Test
 	void 未ログインでは利用者情報を見られない() throws Exception {

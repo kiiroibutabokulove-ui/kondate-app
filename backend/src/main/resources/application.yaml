@@ -13,6 +13,9 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+    properties:
+      # 一覧のジャンルなどを、1品ずつではなくまとめて読む
+      hibernate.default_batch_fetch_size: 50
 server:
   port: 8080
   servlet:
