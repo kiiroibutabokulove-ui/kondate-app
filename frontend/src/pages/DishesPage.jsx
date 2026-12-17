@@ -36,7 +36,7 @@ export default function DishesPage() {
           <ul className="dish-list">
             {dishes.map((dish) => (
               <li key={dish.id}>
-                <Link to={`/dishes/${dish.id}`} state={{ list: `/dishes${query}` }}>
+                <Link to={`/dishes/${dish.id}`} state={{ back: { path: `/dishes${query}`, label: '料理の一覧にもどる' } }}>
                   <span className="dish-main">
                     <span className="dish-name">{dish.name}</span>
                     <span className="dish-tags">

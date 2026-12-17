@@ -5,6 +5,7 @@ import DishPage from './pages/DishPage'
 import DishesPage from './pages/DishesPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import SettingsPage from './pages/SettingsPage'
 import SignupPage from './pages/SignupPage'
 
 /** どのURLで、どの画面を出すか */
@@ -15,6 +16,7 @@ export default function App() {
       <Route path="/signup" element={<SignupPage />} />
       <Route element={<RequireLogin />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/dishes" element={<DishesPage />} />
         <Route path="/dishes/new" element={<DishEditPage key="new" />} />
         <Route path="/dishes/:id" element={<DishPage />} />

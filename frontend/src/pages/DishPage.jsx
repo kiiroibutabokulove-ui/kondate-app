@@ -15,14 +15,14 @@ export default function DishPage() {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
-  const listPath = state?.list ?? '/dishes'
+  const back = state?.back ?? { path: '/dishes', label: '料理の一覧にもどる' }
 
   async function handleDelete() {
     setDeleting(true)
     setDeleteError('')
     try {
       await deleteDish(id)
-      navigate(listPath, { replace: true })
+      navigate(back.path, { replace: true })
     } catch (e) {
       setDeleteError(e.message)
       setDeleting(false)
@@ -32,7 +32,7 @@ export default function DishPage() {
   if (loading) return <p>読み込み中…</p>
   return (
     <>
-      <p className="back"><Link to={listPath}>料理の一覧にもどる</Link></p>
+      <p className="back"><Link to={back.path}>{back.label}</Link></p>
       {error && <p className="error" role="alert">{error.message}</p>}
       {dish && (
         <article>

@@ -16,5 +16,7 @@ export function useFetch(path) {
   }, [path])
 
   // 取り直している間は、前のデータを出したまま loading だけ true にする
-  return { data: result.data, error: result.error, loading: result.path !== path }
+  // 画面の操作でデータが変わったら、setData で入れ替える
+  const setData = (data) => setResult({ path, data, error: null })
+  return { data: result.data, error: result.error, loading: result.path !== path, setData }
 }
