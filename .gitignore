@@ -1,0 +1,7 @@
+# 秘密の値はGitHubに上げない
+.env
+
+# 動かすと作られるデータベースのファイル
+backend/data/
+
+.claude/

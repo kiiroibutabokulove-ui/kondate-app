@@ -1,0 +1,5 @@
+# テストの時だけ、終わると消えるメモリ上のDBを使う
+spring:
+  datasource:
+    url: jdbc:h2:mem:kondate-test
+    password: ""

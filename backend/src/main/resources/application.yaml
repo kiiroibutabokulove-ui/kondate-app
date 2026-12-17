@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: kondate
+  config:
+    # リポジトリ直下の .env を読む（無くても起動できる）
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    # ファイルに保存するので、再起動してもデータが残る
+    url: jdbc:h2:file:./data/kondate
+    username: sa
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        # よそのサイトから送られた操作にはログイン情報を付けない
+        same-site: lax
