@@ -11,12 +11,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.kondate.config.InitialDataLoader;
 import com.example.kondate.entity.Dish;
 import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
 import com.example.kondate.repository.GenreRepository;
 import com.example.kondate.repository.SubstituteRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +37,8 @@ class DishApiTest extends ApiTestSupport {
 	GenreRepository genres;
 	@Autowired
 	SubstituteRepository substitutes;
+	@Autowired
+	InitialDataLoader loader;
 
 	MockHttpSession hanako;
 	Long commonDishId;
@@ -172,5 +176,21 @@ class DishApiTest extends ApiTestSupport {
 	void 共通の料理にはすべて作り方がある() {
 		assertThat(dishes.findAll())
 				.allSatisfy(d -> assertThat(d.getSteps()).as(d.getName()).contains("\n"));
+	}
+
+	@Test
+	void 共通の料理の材料はファイルに合わせて起動時に直る() throws Exception {
+		Dish dish = dishes.findById(commonDishId).orElseThrow();
+		List<String> expected = lines(dish);
+		dish.getIngredients().removeFirst();
+		dishes.saveAndFlush(dish);
+
+		loader.run(null);
+		assertThat(lines(dishes.findById(commonDishId).orElseThrow())).isEqualTo(expected);
+	}
+
+	private static List<String> lines(Dish dish) {
+		return dish.getIngredients().stream()
+				.map(line -> line.getIngredient().getName() + line.getAmount()).toList();
 	}
 }

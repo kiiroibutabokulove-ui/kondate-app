@@ -73,7 +73,8 @@ public class InitialDataLoader implements ApplicationRunner {
 	/** 1行＝「種類,料理名,分,辛い,肉魚,ジャンル;ジャンル,材料:分量;材料:分量,手順|手順,コツ,どんな味」 */
 	private void saveDish(String[] cells) {
 		Dish dish = dishes.findByUserIsNullAndName(cells[1]).orElseGet(() -> newDish(cells));
-		// ジャンルと文章は、ファイルを直したら次の起動で新しくなる
+		// 材料・ジャンル・文章は、ファイルを直したら次の起動で新しくなる
+		saveIngredients(dish, cells[6].split(";"));
 		for (String genre : cells[5].split(";")) {
 			dish.addGenre(genres.findByName(genre).orElseThrow());
 		}
@@ -92,11 +93,22 @@ public class InitialDataLoader implements ApplicationRunner {
 			case "その他" -> MainType.OTHER;
 			default -> null;
 		});
-		for (String item : cells[6].split(";")) {
+		return dish;
+	}
+
+	/** 材料か分量が変わっていたら、入れ直す。 */
+	private void saveIngredients(Dish dish, String[] items) {
+		List<String> saved = dish.getIngredients().stream()
+				.map(line -> line.getIngredient().getName() + ":" + line.getAmount()).toList();
+		if (saved.equals(List.of(items))) {
+			return;
+		}
+		dish.getIngredients().clear();
+		dishes.saveAndFlush(dish); // 先に消しておかないと、同じ材料が2つあることになって断られる
+		for (String item : items) {
 			String[] nameAndAmount = item.split(":");
 			dish.addIngredient(findOrCreateIngredient(nameAndAmount[0]), nameAndAmount[1]);
 		}
-		return dish;
 	}
 
 	/** 1行＝「材料,代わり,ひとこと」 */
