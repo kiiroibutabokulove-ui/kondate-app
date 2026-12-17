@@ -3,12 +3,8 @@ import { generatePlan } from '../api/plans'
 import GenerateForm from '../components/GenerateForm'
 import NutritionNote from '../components/NutritionNote'
 import PlanDay from '../components/PlanDay'
+import WeekTabs from '../components/WeekTabs'
 import { useFetch } from '../hooks/useFetch'
-
-const WEEKS = [
-  { value: 'this', label: '今週' },
-  { value: 'next', label: '来週' },
-]
 
 /** 1週間の献立（トップの画面） */
 export default function HomePage() {
@@ -28,16 +24,7 @@ export default function HomePage() {
   return (
     <>
       <h1>1週間の献立</h1>
-      <fieldset className="segments">
-        <legend className="visually-hidden">週</legend>
-        {WEEKS.map((w) => (
-          <label key={w.value}>
-            <input type="radio" name="week" checked={week === w.value}
-              onChange={() => setParams(w.value === 'next' ? { week: 'next' } : {}, { replace: true })} />
-            <span>{w.label}</span>
-          </label>
-        ))}
-      </fieldset>
+      <WeekTabs week={week} onChange={(w) => setParams(w === 'next' ? { week: 'next' } : {}, { replace: true })} />
 
       {error && <p className="error" role="alert">{error.message}</p>}
       {loading && <p>読み込み中…</p>}

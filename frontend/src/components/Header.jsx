@@ -22,6 +22,7 @@ export default function Header() {
       {/* スマホでは画面の下に固定する */}
       <nav className="main-nav" aria-label="メニュー">
         <NavLink to="/" end>献立</NavLink>
+        <NavLink to="/shopping">買い物</NavLink>
         <NavLink to="/dishes">料理</NavLink>
       </nav>
       <div className="header-user">

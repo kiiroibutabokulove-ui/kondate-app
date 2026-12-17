@@ -17,6 +17,7 @@ export function useFetch(path) {
 
   // 取り直している間は、前のデータを出したまま loading だけ true にする
   // 画面の操作でデータが変わったら、setData で入れ替える
-  const setData = (data) => setResult({ path, data, error: null })
+  // （保存を待つ間に別の週へ移っていたら、今の画面のデータは変えない）
+  const setData = (data) => setResult((now) => (now.path === path ? { path, data, error: null } : now))
   return { data: result.data, error: result.error, loading: result.path !== path, setData }
 }

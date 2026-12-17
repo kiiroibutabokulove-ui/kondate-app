@@ -276,6 +276,21 @@ summary.ingredient-line > :first-child, .word { text-decoration: underline dotte
 .amounts dd { margin: 0; font-weight: 700; }
 .past-days { margin-top: 1.5rem; }
 
+/* 買い物リスト */
+.shop { margin-top: 1.25rem; }
+.shop h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+.shop ul { margin: 0.25rem 0 0; padding: 0; border-radius: 10px; background: var(--paper); list-style: none; overflow: hidden; }
+.shop li + li { border-top: 1px solid var(--line); }
+.shop li label { display: grid; grid-template-columns: auto 1fr auto; gap: 0 0.75rem; align-items: center; padding: 0.7rem 0.9rem; cursor: pointer; }
+.shop li label:focus-within { background: #f7faf8; }
+.shop input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: var(--main); }
+.shop-name { min-width: 0; overflow-wrap: anywhere; }
+.shop-dishes { display: block; font-size: 0.8rem; color: var(--ink-soft); }
+.shop-more { display: block; font-size: 0.8rem; color: var(--main-dark); }
+.shop-amount { max-width: 8rem; text-align: right; }
+.bought b, .bought .shop-amount { color: var(--ink-soft); font-weight: 400; text-decoration: line-through; }
+.toast { position: sticky; bottom: 5rem; padding: 0.75rem 1rem; border: 1px solid var(--error); border-radius: 10px; background: var(--paper); }
+
 /* スマホ：メニューを親指の届く下に置く */
 @media (max-width: 40rem) {
   .header { flex-wrap: nowrap; padding: 0.5rem 1rem; }
