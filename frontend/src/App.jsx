@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 import RequireLogin from './components/RequireLogin'
+import ChooseDishPage from './pages/ChooseDishPage'
 import DishEditPage from './pages/DishEditPage'
 import DishPage from './pages/DishPage'
 import DishesPage from './pages/DishesPage'
@@ -16,6 +17,7 @@ export default function App() {
       <Route path="/signup" element={<SignupPage />} />
       <Route element={<RequireLogin />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/plan-items/:itemId" element={<ChooseDishPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/dishes" element={<DishesPage />} />
         <Route path="/dishes/new" element={<DishEditPage key="new" />} />

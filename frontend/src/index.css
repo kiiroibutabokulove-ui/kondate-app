@@ -151,7 +151,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .result-row p { margin: 0; color: var(--ink-soft); }
 .dish-list { margin: 0; padding: 0; border-radius: 10px; background: var(--paper); list-style: none; overflow: hidden; }
 .dish-list li + li { border-top: 1px solid var(--line); }
-.dish-list a {
+.dish-list a, .dish-list button {
   display: flex;
   gap: 0.75rem;
   align-items: center;
@@ -160,8 +160,9 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   color: var(--ink);
   text-decoration: none;
 }
-.dish-list a:hover { background: #f7faf8; }
-.dish-list a:focus-visible { outline-offset: -3px; box-shadow: none; outline-color: var(--main); }
+.dish-list a:hover, .dish-list button:hover { background: #f7faf8; }
+.dish-list a:focus-visible, .dish-list button:focus-visible { outline-offset: -3px; box-shadow: none; outline-color: var(--main); }
+.dish-list button { width: 100%; border: 0; border-radius: 0; background: none; font-weight: 400; text-align: left; }
 .dish-name { display: block; font-size: 1.05rem; font-weight: 700; }
 .dish-tags { display: flex; flex-wrap: wrap; gap: 0 0.75rem; margin: 0; font-size: 0.85rem; color: var(--ink-soft); }
 .tag-spicy { color: var(--error); font-weight: 700; }
@@ -238,9 +239,9 @@ summary.ingredient-line > :first-child, .word { text-decoration: underline dotte
   overflow: hidden;
 }
 .plan-day.today .plan-dishes { border: 2px solid var(--main); }
-.plan-dishes li { display: grid; min-width: 0; background: var(--paper); }
+.plan-dishes li { display: grid; grid-template-rows: 1fr auto; min-width: 0; background: var(--paper); }
 .plan-dishes li:first-child { grid-column: 1 / -1; }
-.plan-dishes li > * { position: relative; display: block; padding: 0.5rem 0.75rem 0.6rem; color: var(--ink); text-decoration: none; }
+.plan-dishes li > :first-child { position: relative; display: block; padding: 0.5rem 0.75rem 0.6rem; color: var(--ink); text-decoration: none; }
 .plan-dishes li > a:hover { background: #f7faf8; }
 .plan-dishes li > a:focus-visible { outline-offset: -3px; outline-color: var(--main); box-shadow: none; }
 .plan-dishes .dish-name { font-size: 0.95rem; line-height: 1.4; }
@@ -249,6 +250,15 @@ summary.ingredient-line > :first-child, .word { text-decoration: underline dotte
 .plan-dishes .cook-time b { font-size: 0.95rem; }
 .plan-category { display: block; min-height: 1.75rem; font-size: 0.8rem; color: var(--ink-soft); }
 .plan-empty { color: var(--ink-soft); }
+.plan-dishes .button-text { justify-self: end; min-height: 2.5rem; padding: 0 0.75rem; font-size: 0.9rem; }
+.plan-dishes li:first-child { grid-template-columns: 1fr auto; grid-template-rows: auto; align-items: end; }
+.plan-dishes li:first-child > :first-child { grid-area: 1 / 1 / 2 / 3; align-self: stretch; padding-right: 5rem; }
+.plan-dishes li:first-child .button-text { grid-area: 1 / 2 / 2 / 3; z-index: 0; }
+.change { margin-top: 0.5rem; padding: 0.75rem; border: 1px solid var(--main); border-radius: 10px; background: var(--paper); }
+.change p { margin: 0 0 0.5rem; }
+.change .error { margin: 0.5rem 0 0; }
+.change-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; text-align: center; }
+.change-buttons > * { padding: 0.5rem; }
 /* 栄養。目標の範囲を緑の帯、今の割合を黒い線で示す */
 .meal { margin-top: 0.4rem; padding: 0 0.25rem; }
 .meal summary { padding: 0.35rem 0; cursor: pointer; }

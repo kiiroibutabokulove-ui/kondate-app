@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
-import CookTime from '../components/CookTime'
 import DishFilter from '../components/DishFilter'
+import DishRow from '../components/DishRow'
 import { useFetch } from '../hooks/useFetch'
 
 /** 料理の一覧。絞り込みの条件はURLに持たせ、詳細から戻っても残るようにする */
@@ -37,18 +37,7 @@ export default function DishesPage() {
             {dishes.map((dish) => (
               <li key={dish.id}>
                 <Link to={`/dishes/${dish.id}`} state={{ back: { path: `/dishes${query}`, label: '料理の一覧にもどる' } }}>
-                  <span className="dish-main">
-                    <span className="dish-name">{dish.name}</span>
-                    <span className="dish-tags">
-                      <span>{dish.categoryName}</span>
-                      {dish.genres.map((genre) => <span key={genre}>{genre}</span>)}
-                      {dish.spicy && <span className="tag-spicy">辛い</span>}
-                      {dish.taste && <span className="tag-mine">変わり種</span>}
-                      {dish.mine && <span className="tag-mine">うちの料理</span>}
-                    </span>
-                    {dish.taste && <span className="dish-taste">{dish.taste}</span>}
-                  </span>
-                  <CookTime dish={dish} />
+                  <DishRow dish={dish} />
                 </Link>
               </li>
             ))}

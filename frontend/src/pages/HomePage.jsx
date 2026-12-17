@@ -48,10 +48,10 @@ export default function HomePage() {
             {plan.unusedIngredients.length > 0 && (
               <p className="tip">「{plan.unusedIngredients.join('」「')}」は、条件に合う料理が見つからず入れられませんでした。</p>
             )}
-            {plan.hasRepeat && <p className="tip">条件に合う料理が少ないため、同じ料理が2回以上入っています。</p>}
+            {plan.hasRepeat && <p className="tip">同じ料理が2回以上入っています。気になる時は、料理の「変える」で変えられます。</p>}
           </div>
           {comingDays.map((day, i) => (
-            <PlanDay key={day.date} day={day} isToday={week === 'this' && i === 0} back={back} />
+            <PlanDay key={day.date} day={day} isToday={week === 'this' && i === 0} back={back} onChanged={setData} />
           ))}
           {days.length > 0 && (
             <>

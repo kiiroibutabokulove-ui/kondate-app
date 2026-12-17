@@ -1,7 +1,7 @@
 import { useFetch } from '../hooks/useFetch'
 
-/** 料理の絞り込み。選んだ条件は params（URL）から読み、onChange(名前, 値) で変える */
-export default function DishFilter({ params, onChange }) {
+/** 料理の絞り込み。選んだ条件は params（URL）から読み、onChange(名前, 値) で変える。種類が決まっている時は fixedCategory を付ける */
+export default function DishFilter({ params, onChange, fixedCategory = false }) {
   const categories = useFetch('/api/categories')
   const genres = useFetch('/api/genres')
   const category = params.get('category') ?? ''
@@ -21,7 +21,7 @@ export default function DishFilter({ params, onChange }) {
         <button type="submit">探す</button>
       </form>
 
-      <fieldset className="segments">
+      {!fixedCategory && <fieldset className="segments">
         <legend className="visually-hidden">種類</legend>
         {[{ id: '', name: 'すべて' }, ...(categories.data ?? [])].map((c) => (
           <label key={c.id}>
@@ -30,7 +30,7 @@ export default function DishFilter({ params, onChange }) {
             <span>{c.name}</span>
           </label>
         ))}
-      </fieldset>
+      </fieldset>}
 
       <div className="filter-row">
         <select aria-label="ジャンル" value={params.get('genre') ?? ''} onChange={(e) => onChange('genre', e.target.value)}>
