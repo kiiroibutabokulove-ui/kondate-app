@@ -163,6 +163,76 @@ class PlanApiTest extends ApiTestSupport {
 		find("next", hanako).andExpect(jsonPath("$.days[0].items[0].dish").doesNotExist());
 	}
 
+	private ResultActions change(Object itemId, Object dishId, MockHttpSession session) throws Exception {
+		return mvc.perform(withCsrf(put("/api/plans/items/" + itemId)).session(session)
+				.contentType(MediaType.APPLICATION_JSON).content("{\"dishId\":" + dishId + "}"));
+	}
+
+	private ResultActions changeAtRandom(Object itemId, MockHttpSession session) throws Exception {
+		return mvc.perform(withCsrf(post("/api/plans/items/" + itemId + "/random")).session(session));
+	}
+
+	@Test
+	void 選んだ料理に1品だけ差し替えられる() throws Exception {
+		List<Integer> before = JsonPath.read(body(generate("next", "{}")), "$.days[*].items[*].dish.id");
+		int item = JsonPath.read(body(find("next", hanako)), "$.days[1].items[0].id");
+		Long dish = dishes.findByUserIsNullAndName("とんかつ").orElseThrow().getId();
+		change(item, dish, hanako).andExpect(status().isOk())
+				.andExpect(jsonPath("$.days[1].items[0].dish.name").value("とんかつ"));
+		List<Integer> after = JsonPath.read(body(find("next", hanako)), "$.days[*].items[*].dish.id");
+		before.set(3, dish.intValue());
+		assertThat(after).isEqualTo(before);
+	}
+
+	@Test
+	void なしにすると残りの料理で栄養を計算する() throws Exception {
+		List<Integer> items = JsonPath.read(body(generate("next", "{}")), "$.days[0].items[*].id");
+		change(items.get(2), null, hanako).andExpect(status().isOk())
+				.andExpect(jsonPath("$.days[0].items[2].dish").doesNotExist())
+				.andExpect(jsonPath("$.days[0].meal.nutrition.kcal").isNumber());
+		change(items.get(0), null, hanako);
+		change(items.get(1), null, hanako).andExpect(jsonPath("$.days[0].meal").doesNotExist());
+		changeAtRandom(items.get(0), hanako).andExpect(jsonPath("$.days[0].items[0].dish.name").isNotEmpty());
+	}
+
+	@Test
+	void おまかせで差し替えると家族の条件に合う別の料理になる() throws Exception {
+		settings("{\"noSpicy\":true,\"weekdayMaxMinutes\":20,\"adventurousPerWeek\":0}");
+		int item = JsonPath.read(body(generate("next", "{}")), "$.days[0].items[0].id");
+		int current = JsonPath.read(body(find("next", hanako)), "$.days[0].items[0].dish.id");
+		for (int i = 0; i < 20; i++) {
+			String changed = body(changeAtRandom(item, hanako).andExpect(status().isOk())
+					.andExpect(jsonPath("$.hasRepeat").value(false))
+					.andExpect(jsonPath("$.days[0].items[0].dish.spicy").value(false))
+					.andExpect(jsonPath("$.days[0].items[0].dish.categoryName").value("主菜")));
+			int next = JsonPath.read(changed, "$.days[0].items[0].dish.id");
+			assertThat(next).isNotEqualTo(current);
+			assertThat(JsonPath.<Integer>read(changed, "$.days[0].items[0].dish.cookMinutes")).isLessThanOrEqualTo(20);
+			current = next;
+		}
+	}
+
+	@Test
+	void 差し替えられない時は断る() throws Exception {
+		MockHttpSession taro = signup("taro");
+		Dish secret = dishes.saveAndFlush(new Dish(users.findByUsername("taro").orElseThrow(),
+				categories.findByName("主菜").orElseThrow(), "太郎のひみつ丼", 10, false));
+		int item = JsonPath.read(body(generate("this", "{}")), "$.days[6].items[0].id");
+		Long soup = dishes.findByUserIsNullAndName("豚汁").orElseThrow().getId();
+		Long main = dishes.findByUserIsNullAndName("とんかつ").orElseThrow().getId();
+
+		change(item, soup, hanako).andExpect(status().isBadRequest()); // 主菜の欄に汁物
+		change(item, secret.getId(), hanako).andExpect(status().isNotFound()); // 他の家庭の料理
+		change(item, 999999, hanako).andExpect(status().isNotFound());
+		change(item, main, taro).andExpect(status().isNotFound()); // 他の家庭の献立
+		changeAtRandom(item, taro).andExpect(status().isNotFound());
+		change(999999, main, hanako).andExpect(status().isNotFound());
+
+		int monday = JsonPath.read(body(find("this", hanako)), "$.days[0].items[0].id");
+		change(monday, main, hanako).andExpect(status().isBadRequest()); // 過ぎた日
+		changeAtRandom(monday, hanako).andExpect(status().isBadRequest());
+	}
+
 	@Test
 	void 栄養を計算できない料理があればその名前を返す() throws Exception {
 		Dish dish = new Dish(users.findByUsername("hanako").orElseThrow(), categories.findByName("主菜").orElseThrow(),

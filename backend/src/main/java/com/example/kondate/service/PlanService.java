@@ -9,6 +9,7 @@ import com.example.kondate.entity.WeeklyPlan;
 import com.example.kondate.nutrition.NutritionCalculator;
 import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
+import com.example.kondate.repository.PlanItemRepository;
 import com.example.kondate.repository.WeeklyPlanRepository;
 import com.example.kondate.service.MenuPlanner.Conditions;
 import java.time.Clock;
@@ -26,15 +27,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlanService {
 
 	private final WeeklyPlanRepository plans;
+	private final PlanItemRepository items;
 	private final DishRepository dishes;
 	private final CategoryRepository categories;
 	private final NutritionCalculator nutritionCalculator;
 	private final Clock clock;
 	private final Random random = new Random();
 
-	public PlanService(WeeklyPlanRepository plans, DishRepository dishes, CategoryRepository categories,
-			NutritionCalculator nutritionCalculator, Clock clock) {
+	public PlanService(WeeklyPlanRepository plans, PlanItemRepository items, DishRepository dishes,
+			CategoryRepository categories, NutritionCalculator nutritionCalculator, Clock clock) {
 		this.plans = plans;
+		this.items = items;
 		this.dishes = dishes;
 		this.categories = categories;
 		this.nutritionCalculator = nutritionCalculator;
@@ -72,6 +75,57 @@ public class PlanService {
 			item.setDish(table[item.getDayIndex()][columns.indexOf(item.getCategory())]);
 		}
 		return PlanResponse.from(plan, user, today(), unused, nutritionCalculator);
+	}
+
+	/** 1品だけ、選んだ料理に変える。dishId が null なら、その欄を「なし」にする。 */
+	@Transactional
+	public PlanResponse change(User user, Long itemId, Long dishId) {
+		PlanItem item = findChangeable(user, itemId);
+		if (dishId == null) {
+			item.setDish(null);
+		} else {
+			Dish dish = dishes.findById(dishId).filter(d -> d.isCommon() || d.isOwnedBy(user))
+					.orElseThrow(() -> new NotFoundException("料理が見つかりません"));
+			if (!dish.getCategory().equals(item.getCategory())) {
+				throw new BadInputException(item.getCategory().getName() + "の料理を選んでください");
+			}
+			item.setDish(dish);
+		}
+		return PlanResponse.from(item.getPlan(), user, today(), List.of(), nutritionCalculator);
+	}
+
+	/** 1品だけ、おまかせで別の料理に変える。選び方は1週間分を作る時と同じ。 */
+	@Transactional
+	public PlanResponse changeAtRandom(User user, Long itemId) {
+		PlanItem item = findChangeable(user, itemId);
+		WeeklyPlan plan = item.getPlan();
+		List<Category> columns = categories.findAllByOrderById();
+		Dish[][] table = new Dish[MenuPlanner.DAYS][columns.size()];
+		for (PlanItem other : plan.getItems()) {
+			if (other != item) {
+				table[other.getDayIndex()][columns.indexOf(other.getCategory())] = other.getDish();
+			}
+		}
+		List<Dish> candidates = dishes.search(user, null, null, null, null, null, null).stream()
+				.filter(dish -> !dish.equals(item.getDish())).toList();
+		Dish dish = new MenuPlanner(candidates, columns, Conditions.of(user), nutritionCalculator::imbalance, table,
+				random).choose(item.getDayIndex(), columns.indexOf(item.getCategory()));
+		if (dish == null) {
+			throw new BadInputException("家族の条件に合う、別の料理がありません");
+		}
+		item.setDish(dish);
+		return PlanResponse.from(plan, user, today(), List.of(), nutritionCalculator);
+	}
+
+	/** 自分の家庭の、今日からあとの欄を探す。他の家庭の欄は、あることも教えない。 */
+	private PlanItem findChangeable(User user, Long itemId) {
+		PlanItem item = items.findById(itemId)
+				.filter(found -> found.getPlan().getUser().getId().equals(user.getId()))
+				.orElseThrow(() -> new NotFoundException("献立が見つかりません"));
+		if (item.getPlan().getStartDate().plusDays(item.getDayIndex()).isBefore(today())) {
+			throw new BadInputException("過ぎた日の献立は変えられません");
+		}
+		return item;
 	}
 
 	private LocalDate today() {
