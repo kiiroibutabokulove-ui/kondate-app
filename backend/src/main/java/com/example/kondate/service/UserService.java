@@ -1,5 +1,6 @@
 package com.example.kondate.service;
 
+import com.example.kondate.dto.SettingsForm;
 import com.example.kondate.entity.User;
 import com.example.kondate.repository.UserRepository;
 import java.util.Locale;
@@ -41,6 +42,12 @@ public class UserService implements UserDetailsService {
 	public User current(Authentication authentication) {
 		return users.findByUsername(authentication.getName())
 				.orElseThrow(() -> new UsernameNotFoundException("利用者が見つかりません"));
+	}
+
+	public User changeSettings(Authentication authentication, SettingsForm form) {
+		User user = current(authentication);
+		user.changeSettings(form.noSpicy(), form.weekdayMaxMinutes(), form.adventurousPerWeek());
+		return users.save(user);
 	}
 
 	/** ログインの時に Spring Security から呼ばれる。 */

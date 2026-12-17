@@ -183,6 +183,11 @@ public class Dish {
 		this.tip = tip;
 	}
 
+	/** 変わり種の料理かどうか。 */
+	public boolean isAdventurous() {
+		return taste != null;
+	}
+
 	public String getTaste() {
 		return taste;
 	}

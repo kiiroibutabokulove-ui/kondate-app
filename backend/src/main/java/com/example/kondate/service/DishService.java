@@ -13,6 +13,7 @@ import com.example.kondate.repository.DishRepository;
 import com.example.kondate.repository.GenreRepository;
 import com.example.kondate.repository.IngredientRepository;
 import com.example.kondate.repository.SubstituteRepository;
+import com.example.kondate.repository.WeeklyPlanRepository;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +31,17 @@ public class DishService {
 	private final GenreRepository genres;
 	private final IngredientRepository ingredients;
 	private final SubstituteRepository substitutes;
+	private final WeeklyPlanRepository plans;
 
 	public DishService(DishRepository dishes, CategoryRepository categories, GenreRepository genres,
-			IngredientRepository ingredients, SubstituteRepository substitutes) {
+			IngredientRepository ingredients, SubstituteRepository substitutes,
+			WeeklyPlanRepository plans) {
 		this.dishes = dishes;
 		this.categories = categories;
 		this.genres = genres;
 		this.ingredients = ingredients;
 		this.substitutes = substitutes;
+		this.plans = plans;
 	}
 
 	@Transactional(readOnly = true)
@@ -67,7 +71,12 @@ public class DishService {
 	@Transactional
 	public DishDetail update(User user, Long id, DishForm form) {
 		Dish dish = findEditable(user, id);
-		dish.changeBasics(findCategory(form), form.name().strip(), form.cookMinutes(), form.spicy());
+		Category category = findCategory(form);
+		if (!dish.getCategory().equals(category)) {
+			plans.removeDish(dish); // 主菜の欄に副菜が残らないようにする
+			dish = findEditable(user, id);
+		}
+		dish.changeBasics(category, form.name().strip(), form.cookMinutes(), form.spicy());
 		dish.getGenres().clear();
 		dish.getIngredients().clear();
 		dishes.flush(); // 古い材料を先に消してから、新しい材料を入れる
@@ -77,7 +86,9 @@ public class DishService {
 
 	@Transactional
 	public void delete(User user, Long id) {
-		dishes.delete(findEditable(user, id));
+		Dish dish = findEditable(user, id);
+		plans.removeDish(dish); // 献立に入っていたら、その欄を空にする
+		dishes.deleteById(id);
 	}
 
 	/** 料理に、材料ごとの代用品を付けて返す。 */

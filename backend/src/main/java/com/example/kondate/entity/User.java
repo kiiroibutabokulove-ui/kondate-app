@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnDefault;
 
 /** 利用者。1アカウント＝1家庭。 */
 @Entity
@@ -28,6 +29,11 @@ public class User {
 
 	/** 平日の調理時間の上限（分）。null は上限なし。 */
 	private Integer weekdayMaxMinutes;
+
+	/** おまかせ献立に入れる変わり種の数（週に何品まで）。 */
+	@Column(nullable = false)
+	@ColumnDefault("1")
+	private int adventurousPerWeek = 1;
 
 	protected User() {
 	}
@@ -55,5 +61,15 @@ public class User {
 
 	public Integer getWeekdayMaxMinutes() {
 		return weekdayMaxMinutes;
+	}
+
+	public int getAdventurousPerWeek() {
+		return adventurousPerWeek;
+	}
+
+	public void changeSettings(boolean noSpicy, Integer weekdayMaxMinutes, int adventurousPerWeek) {
+		this.noSpicy = noSpicy;
+		this.weekdayMaxMinutes = weekdayMaxMinutes;
+		this.adventurousPerWeek = adventurousPerWeek;
 	}
 }
