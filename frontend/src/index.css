@@ -225,7 +225,7 @@ summary.ingredient-line > :first-child, .word { text-decoration: underline dotte
 .plan-day h2 { margin: 0 0 0.25rem; font-size: 1rem; }
 .today-mark { margin-left: 0.5rem; padding: 0.1rem 0.6rem; border-radius: 99px; background: var(--main); color: #fff; font-size: 0.8rem; }
 /* 一汁二菜のお膳のように、主菜を広く、副菜と汁物を並べる */
-.plan-day ul {
+.plan-dishes {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
@@ -237,18 +237,33 @@ summary.ingredient-line > :first-child, .word { text-decoration: underline dotte
   list-style: none;
   overflow: hidden;
 }
-.plan-day.today ul { border: 2px solid var(--main); }
-.plan-day li { display: grid; min-width: 0; background: var(--paper); }
-.plan-day li:first-child { grid-column: 1 / -1; }
-.plan-day li > * { position: relative; display: block; padding: 0.5rem 0.75rem 0.6rem; color: var(--ink); text-decoration: none; }
-.plan-day li > a:hover { background: #f7faf8; }
-.plan-day li > a:focus-visible { outline-offset: -3px; outline-color: var(--main); box-shadow: none; }
-.plan-day .dish-name { font-size: 0.95rem; line-height: 1.4; }
-.plan-day li:first-child .dish-name { font-size: 1.2rem; }
-.plan-day .cook-time { position: absolute; top: 0.4rem; right: 0.5rem; min-width: 0; padding: 0 0.5rem; font-size: 0.75rem; }
-.plan-day .cook-time b { font-size: 0.95rem; }
+.plan-day.today .plan-dishes { border: 2px solid var(--main); }
+.plan-dishes li { display: grid; min-width: 0; background: var(--paper); }
+.plan-dishes li:first-child { grid-column: 1 / -1; }
+.plan-dishes li > * { position: relative; display: block; padding: 0.5rem 0.75rem 0.6rem; color: var(--ink); text-decoration: none; }
+.plan-dishes li > a:hover { background: #f7faf8; }
+.plan-dishes li > a:focus-visible { outline-offset: -3px; outline-color: var(--main); box-shadow: none; }
+.plan-dishes .dish-name { font-size: 0.95rem; line-height: 1.4; }
+.plan-dishes li:first-child .dish-name { font-size: 1.2rem; }
+.plan-dishes .cook-time { position: absolute; top: 0.4rem; right: 0.5rem; min-width: 0; padding: 0 0.5rem; font-size: 0.75rem; }
+.plan-dishes .cook-time b { font-size: 0.95rem; }
 .plan-category { display: block; min-height: 1.75rem; font-size: 0.8rem; color: var(--ink-soft); }
 .plan-empty { color: var(--ink-soft); }
+/* 栄養。目標の範囲を緑の帯、今の割合を黒い線で示す */
+.meal { margin-top: 0.4rem; padding: 0 0.25rem; }
+.meal summary { padding: 0.35rem 0; cursor: pointer; }
+.meal-words { margin-left: 0.75rem; }
+.meal-unknown { margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--ink-soft); }
+.balance { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; padding: 0; list-style: none; }
+.balance li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.balance .hint { grid-column: 1 / -1; margin: 0; }
+.balance-label { font-weight: 700; }
+.balance-bar { position: relative; grid-column: 1 / -1; height: 0.75rem; border-radius: 4px; background: var(--paper); border: 1px solid var(--edge); }
+.balance-goal { position: absolute; top: 0; bottom: 0; background: #9fcdb8; }
+.balance-now { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
+.amounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem 1rem; margin: 0.5rem 0; }
+.amounts dt { font-size: 0.85rem; color: var(--ink-soft); }
+.amounts dd { margin: 0; font-weight: 700; }
 .past-days { margin-top: 1.5rem; }
 
 /* スマホ：メニューを親指の届く下に置く */

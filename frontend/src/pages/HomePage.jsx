@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router'
 import { generatePlan } from '../api/plans'
 import GenerateForm from '../components/GenerateForm'
+import NutritionNote from '../components/NutritionNote'
 import PlanDay from '../components/PlanDay'
 import { useFetch } from '../hooks/useFetch'
 
@@ -52,6 +53,12 @@ export default function HomePage() {
           {comingDays.map((day, i) => (
             <PlanDay key={day.date} day={day} isToday={week === 'this' && i === 0} back={back} />
           ))}
+          {days.length > 0 && (
+            <>
+              <p className="hint">バランスの目標は、1日の食事全体のものです。夕食だけで毎日ぴったりにしなくても大丈夫です。</p>
+              <NutritionNote />
+            </>
+          )}
           {pastDays.length > 0 && (
             <details className="past-days">
               <summary>過ぎた日の献立</summary>

@@ -95,6 +95,7 @@ export default function DishForm({ dish, categories, genres, submitLabel, onSubm
       </fieldset>
 
       <IngredientRows rows={rows} onChange={setRows} />
+      <p className="hint">4人分の量を「200g」「1/2個」「大さじ2」のように書くと、栄養も計算します</p>
 
       <label htmlFor="steps">作り方</label>
       <textarea id="steps" rows={6} maxLength={2000} value={values.steps} onChange={(e) => change('steps', e.target.value)} />

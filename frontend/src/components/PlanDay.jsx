@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import CookTime from './CookTime'
+import MealBalance from './MealBalance'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
@@ -13,7 +14,7 @@ export default function PlanDay({ day, isToday, back }) {
       <h2>
         {month}/{date}（{weekday}）{isToday && <span className="today-mark">今日</span>}
       </h2>
-      <ul>
+      <ul className="plan-dishes">
         {day.items.map((item) => (
           <li key={item.id}>
             {item.dish ? (
@@ -32,6 +33,7 @@ export default function PlanDay({ day, isToday, back }) {
           </li>
         ))}
       </ul>
+      {day.meal && <MealBalance meal={day.meal} />}
     </section>
   )
 }

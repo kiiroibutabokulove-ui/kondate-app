@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { deleteDish } from '../api/dishes'
 import CookTime from '../components/CookTime'
 import IngredientList from '../components/IngredientList'
+import NutritionAmounts from '../components/NutritionAmounts'
+import NutritionNote from '../components/NutritionNote'
 import StepText from '../components/StepText'
 import { useFetch } from '../hooks/useFetch'
 
@@ -50,7 +52,7 @@ export default function DishPage() {
 
           {dish.taste && <p className="taste"><b>どんな味？</b>{dish.taste}</p>}
 
-          <h2>材料{!dish.mine && '（4人分）'}</h2>
+          <h2>材料（4人分）</h2>
           {dish.ingredients.length === 0 ? <p>まだ書かれていません。</p> : (
             <IngredientList ingredients={dish.ingredients} />
           )}
@@ -63,6 +65,16 @@ export default function DishPage() {
           ) : <p>まだ書かれていません。</p>}
 
           {dish.tip && <p className="tip"><b>コツ</b>{dish.tip}</p>}
+
+          {dish.ingredients.length > 0 && (
+            <>
+              <h2>栄養（1人分）</h2>
+              {dish.nutrition.nutrition ? <NutritionAmounts nutrition={dish.nutrition.nutrition} /> : (
+                <p>「{dish.nutrition.unknownIngredients.join('」「')}」の量か栄養が分からないため、計算できません。</p>
+              )}
+              <NutritionNote />
+            </>
+          )}
 
           {dish.memo && (
             <>
