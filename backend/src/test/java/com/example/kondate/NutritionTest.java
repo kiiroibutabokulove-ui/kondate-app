@@ -9,6 +9,7 @@ import com.example.kondate.entity.Ingredient;
 import com.example.kondate.nutrition.Balance;
 import com.example.kondate.nutrition.Balance.Level;
 import com.example.kondate.nutrition.Nutrition;
+import com.example.kondate.nutrition.FoodTable;
 import com.example.kondate.nutrition.NutritionCalculator;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +21,7 @@ import org.springframework.core.io.ClassPathResource;
 
 class NutritionTest {
 
-	private final NutritionCalculator calculator = new NutritionCalculator();
+	private final NutritionCalculator calculator = new NutritionCalculator(new FoodTable());
 
 	NutritionTest() throws IOException {
 	}

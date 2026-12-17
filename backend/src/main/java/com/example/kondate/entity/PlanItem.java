@@ -7,9 +7,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
 
 /** 献立の1つの欄（何曜日の主菜、など）。 */
 @Entity
@@ -36,6 +41,12 @@ public class PlanItem {
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "dish_id")
 	private Dish dish;
+
+	/** この料理の材料のうち、もう買った物。 */
+	@ManyToMany
+	@JoinTable(name = "plan_item_bought", joinColumns = @JoinColumn(name = "plan_item_id"),
+			inverseJoinColumns = @JoinColumn(name = "ingredient_id"))
+	private Set<Ingredient> bought = new HashSet<>();
 
 	protected PlanItem() {
 	}
@@ -66,7 +77,17 @@ public class PlanItem {
 		return dish;
 	}
 
+	/** 料理を入れる。別の料理になったら、買った印も消す。 */
 	public void setDish(Dish dish) {
+		Long before = this.dish == null ? null : this.dish.getId();
+		Long after = dish == null ? null : dish.getId();
+		if (!Objects.equals(before, after)) {
+			bought.clear();
+		}
 		this.dish = dish;
+	}
+
+	public Set<Ingredient> getBought() {
+		return bought;
 	}
 }

@@ -7,16 +7,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 食材1つの栄養と、「1個」や「大さじ1」が何 g か。
+ * 食材1つの栄養と、「1個」や「大さじ1」が何 g か。どの売り場にあるか。
  *
  * @param per100g     食べる部分 100g あたりの栄養
  * @param staple      主食になる物（ごはん・麺など）か
  * @param edibleRate  g で書かれた時の、食べられる割合（殻つきのあさりは 0.4）
  * @param spoonGrams  大さじ1の重さ。スプーンで量らない物は null
  * @param unitGrams   「個」「本」などの1つ分の重さ。「適量」「少々」も入る
+ * @param shop        売り場。買わない物（水）は空
  */
 public record Food(Nutrition per100g, boolean staple, double edibleRate, Double spoonGrams,
-		Map<String, Double> unitGrams) {
+		Map<String, Double> unitGrams, String shop) {
 
 	private static final double SPOON_ML = 15;
 	private static final double CUP_ML = 200;
