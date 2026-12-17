@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, NavLink } from 'react-router'
 import { logout } from '../api/auth'
 import { useAuth } from './AuthContext'
 
@@ -19,6 +19,11 @@ export default function Header() {
   return (
     <header className="header">
       <Link to="/" className="logo">献立メーカー</Link>
+      {/* スマホでは画面の下に固定する */}
+      <nav className="main-nav" aria-label="メニュー">
+        <NavLink to="/" end>献立</NavLink>
+        <NavLink to="/dishes">料理</NavLink>
+      </nav>
       <div className="header-user">
         {error && <span className="error" role="alert">{error}</span>}
         <span>{user.username} さん</span>

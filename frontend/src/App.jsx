@@ -1,5 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router'
 import RequireLogin from './components/RequireLogin'
+import DishEditPage from './pages/DishEditPage'
+import DishPage from './pages/DishPage'
+import DishesPage from './pages/DishesPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
@@ -12,6 +15,10 @@ export default function App() {
       <Route path="/signup" element={<SignupPage />} />
       <Route element={<RequireLogin />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/dishes" element={<DishesPage />} />
+        <Route path="/dishes/new" element={<DishEditPage key="new" />} />
+        <Route path="/dishes/:id" element={<DishPage />} />
+        <Route path="/dishes/:id/edit" element={<DishEditPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
