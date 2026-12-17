@@ -6,6 +6,7 @@ import com.example.kondate.entity.Dish;
 import com.example.kondate.entity.PlanItem;
 import com.example.kondate.entity.User;
 import com.example.kondate.entity.WeeklyPlan;
+import com.example.kondate.nutrition.NutritionCalculator;
 import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
 import com.example.kondate.repository.WeeklyPlanRepository;
@@ -27,13 +28,16 @@ public class PlanService {
 	private final WeeklyPlanRepository plans;
 	private final DishRepository dishes;
 	private final CategoryRepository categories;
+	private final NutritionCalculator nutritionCalculator;
 	private final Clock clock;
 	private final Random random = new Random();
 
-	public PlanService(WeeklyPlanRepository plans, DishRepository dishes, CategoryRepository categories, Clock clock) {
+	public PlanService(WeeklyPlanRepository plans, DishRepository dishes, CategoryRepository categories,
+			NutritionCalculator nutritionCalculator, Clock clock) {
 		this.plans = plans;
 		this.dishes = dishes;
 		this.categories = categories;
+		this.nutritionCalculator = nutritionCalculator;
 		this.clock = clock;
 	}
 
@@ -41,7 +45,7 @@ public class PlanService {
 	public PlanResponse find(User user, String week) {
 		LocalDate startDate = startDateOf(week);
 		return plans.findByUserAndStartDate(user, startDate)
-				.map(plan -> PlanResponse.from(plan, user, today(), List.of()))
+				.map(plan -> PlanResponse.from(plan, user, today(), List.of(), nutritionCalculator))
 				.orElseGet(() -> PlanResponse.empty(startDate));
 	}
 
@@ -61,12 +65,13 @@ public class PlanService {
 			}
 		}
 		List<Dish> candidates = dishes.search(user, null, null, null, null, null, null);
-		List<String> unused = new MenuPlanner(candidates, columns, Conditions.of(user), table, random)
+		List<String> unused = new MenuPlanner(candidates, columns, Conditions.of(user),
+				nutritionCalculator::imbalance, table, random)
 				.fill(firstDay, clean(ingredients));
 		for (PlanItem item : plan.getItems()) {
 			item.setDish(table[item.getDayIndex()][columns.indexOf(item.getCategory())]);
 		}
-		return PlanResponse.from(plan, user, today(), unused);
+		return PlanResponse.from(plan, user, today(), unused, nutritionCalculator);
 	}
 
 	private LocalDate today() {

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ class MenuPlannerTest {
 	final Category soup = new Category("汁物");
 	final List<Dish> dishes = new ArrayList<>();
 	final Dish[][] week = new Dish[MenuPlanner.DAYS][3];
+	ToDoubleFunction<List<Dish>> imbalance = meal -> 0;
 	List<String> unused;
 
 	Dish add(Category category, String name, int minutes, boolean spicy) {
@@ -55,12 +57,23 @@ class MenuPlannerTest {
 	}
 
 	void fillFrom(int firstDay, Conditions conditions, String... wanted) {
-		unused = new MenuPlanner(dishes, List.of(main, side, soup), conditions, week, new Random())
+		unused = new MenuPlanner(dishes, List.of(main, side, soup), conditions, imbalance, week, new Random())
 				.fill(firstDay, List.of(wanted));
 	}
 
 	Stream<Dish> all() {
 		return Arrays.stream(week).flatMap(Arrays::stream);
+	}
+
+	@RepeatedTest(20)
+	void 副菜と汁物はバランスの良くなるものから選ぶ() {
+		addMany(30);
+		// 番号が大きい料理ほど、バランスが悪いことにする
+		imbalance = meal -> meal.stream().filter(dish -> dish.getCategory() != main)
+				.mapToInt(dish -> Integer.parseInt(dish.getName().substring(2))).sum();
+		fill(FREE);
+		assertThat(Arrays.stream(week).flatMap(day -> Stream.of(day[1], day[2])))
+				.allMatch(dish -> Integer.parseInt(dish.getName().substring(2)) < 20);
 	}
 
 	@RepeatedTest(20)

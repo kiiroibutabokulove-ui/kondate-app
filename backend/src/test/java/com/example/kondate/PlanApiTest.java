@@ -86,7 +86,10 @@ class PlanApiTest extends ApiTestSupport {
 	@Test
 	void 来週は7日分が全部埋まり開き直しても同じ() throws Exception {
 		String made = body(generate("next", "{}").andExpect(status().isOk()).andExpect(jsonPath("$.days", hasSize(7)))
-				.andExpect(jsonPath("$.hasRepeat").value(false)));
+				.andExpect(jsonPath("$.hasRepeat").value(false))
+				.andExpect(jsonPath("$.days[0].meal.nutrition.kcal").isNumber())
+				.andExpect(jsonPath("$.days[0].meal.balance.fat.percent").isNumber())
+				.andExpect(jsonPath("$.days[0].meal.unknownDishes", hasSize(0))));
 		List<Integer> ids = JsonPath.read(made, "$.days[*].items[*].dish.id");
 		assertThat(ids).hasSize(21).doesNotContainNull();
 		assertThat(JsonPath.<List<Integer>>read(body(find("next", hanako)), "$.days[*].items[*].dish.id")).isEqualTo(ids);
@@ -158,6 +161,19 @@ class PlanApiTest extends ApiTestSupport {
 		mvc.perform(withCsrf(put("/api/dishes/" + id)).session(hanako).contentType(MediaType.APPLICATION_JSON)
 				.content(json)).andExpect(status().isOk()).andExpect(jsonPath("$.categoryName").value("副菜"));
 		find("next", hanako).andExpect(jsonPath("$.days[0].items[0].dish").doesNotExist());
+	}
+
+	@Test
+	void 栄養を計算できない料理があればその名前を返す() throws Exception {
+		Dish dish = new Dish(users.findByUsername("hanako").orElseThrow(), categories.findByName("主菜").orElseThrow(),
+				"花子の特製", 10, false);
+		dish.addIngredient(ingredients.save(new Ingredient("花子の粉")), "少々");
+		Long id = dishes.saveAndFlush(dish).getId();
+		generate("next", "{\"ingredients\":[\"花子の粉\"]}")
+				.andExpect(jsonPath("$.days[0].meal.unknownDishes[0]").value("花子の特製"))
+				.andExpect(jsonPath("$.days[0].meal.balance").doesNotExist());
+		mvc.perform(get("/api/dishes/" + id).session(hanako))
+				.andExpect(jsonPath("$.nutrition.unknownIngredients[0]").value("花子の粉"));
 	}
 
 	@Test

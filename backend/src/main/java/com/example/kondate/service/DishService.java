@@ -8,6 +8,7 @@ import com.example.kondate.entity.Dish;
 import com.example.kondate.entity.DishIngredient;
 import com.example.kondate.entity.Ingredient;
 import com.example.kondate.entity.User;
+import com.example.kondate.nutrition.NutritionCalculator;
 import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
 import com.example.kondate.repository.GenreRepository;
@@ -32,16 +33,18 @@ public class DishService {
 	private final IngredientRepository ingredients;
 	private final SubstituteRepository substitutes;
 	private final WeeklyPlanRepository plans;
+	private final NutritionCalculator nutritionCalculator;
 
 	public DishService(DishRepository dishes, CategoryRepository categories, GenreRepository genres,
 			IngredientRepository ingredients, SubstituteRepository substitutes,
-			WeeklyPlanRepository plans) {
+			WeeklyPlanRepository plans, NutritionCalculator nutritionCalculator) {
 		this.dishes = dishes;
 		this.categories = categories;
 		this.genres = genres;
 		this.ingredients = ingredients;
 		this.substitutes = substitutes;
 		this.plans = plans;
+		this.nutritionCalculator = nutritionCalculator;
 	}
 
 	@Transactional(readOnly = true)
@@ -98,7 +101,7 @@ public class DishService {
 				.collect(Collectors.groupingBy(s -> s.getIngredient().getId(),
 						Collectors.mapping(s -> new DishDetail.SubstituteDetail(s.getName(), s.getNote()),
 								Collectors.toList())));
-		return DishDetail.from(dish, user, found);
+		return DishDetail.from(dish, user, found, nutritionCalculator.calculate(dish));
 	}
 
 	/** 共通の料理か自分の料理を探す。他の家庭の料理は、あることも教えない。 */

@@ -1,8 +1,10 @@
 package com.example.kondate.dto;
 
+import com.example.kondate.entity.Dish;
 import com.example.kondate.entity.PlanItem;
 import com.example.kondate.entity.User;
 import com.example.kondate.entity.WeeklyPlan;
+import com.example.kondate.nutrition.NutritionCalculator;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -18,7 +20,8 @@ import java.util.stream.IntStream;
  */
 public record PlanResponse(LocalDate startDate, List<Day> days, boolean hasRepeat, List<String> unusedIngredients) {
 
-	public record Day(LocalDate date, boolean past, List<Item> items) {
+	/** meal は、3品そろっていない日は null。 */
+	public record Day(LocalDate date, boolean past, List<Item> items, MealDetail meal) {
 	}
 
 	public record Item(Long id, String categoryName, DishSummary dish) {
@@ -28,12 +31,15 @@ public record PlanResponse(LocalDate startDate, List<Day> days, boolean hasRepea
 		return new PlanResponse(startDate, List.of(), false, List.of());
 	}
 
-	public static PlanResponse from(WeeklyPlan plan, User user, LocalDate today, List<String> unusedIngredients) {
+	public static PlanResponse from(WeeklyPlan plan, User user, LocalDate today, List<String> unusedIngredients,
+			NutritionCalculator calculator) {
 		List<Day> days = IntStream.range(0, 7).mapToObj(day -> {
 			LocalDate date = plan.getStartDate().plusDays(day);
-			List<Item> items = plan.getItems().stream().filter(item -> item.getDayIndex() == day)
-					.map(item -> toItem(item, user)).toList();
-			return new Day(date, date.isBefore(today), items);
+			List<PlanItem> planItems = plan.getItems().stream().filter(item -> item.getDayIndex() == day).toList();
+			List<Dish> dishes = planItems.stream().map(PlanItem::getDish).filter(Objects::nonNull).toList();
+			MealDetail meal = dishes.size() < planItems.size() ? null : MealDetail.of(dishes, calculator);
+			return new Day(date, date.isBefore(today), planItems.stream().map(item -> toItem(item, user)).toList(),
+					meal);
 		}).toList();
 
 		Set<Long> seen = new HashSet<>();
