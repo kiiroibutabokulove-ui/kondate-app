@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { deleteDish } from '../api/dishes'
 import CookTime from '../components/CookTime'
+import IngredientList from '../components/IngredientList'
+import StepText from '../components/StepText'
 import { useFetch } from '../hooks/useFetch'
 
 /** 料理の詳細。材料と作り方を見る */
@@ -42,27 +44,25 @@ export default function DishPage() {
             <span>{dish.categoryName}</span>
             {dish.genres.map((genre) => <span key={genre.id}>{genre.name}</span>)}
             {dish.spicy && <span className="tag-spicy">辛い</span>}
+            {dish.taste && <span className="tag-mine">変わり種</span>}
             {dish.mine && <span className="tag-mine">うちの料理</span>}
           </p>
 
+          {dish.taste && <p className="taste"><b>どんな味？</b>{dish.taste}</p>}
+
           <h2>材料{!dish.mine && '（4人分）'}</h2>
           {dish.ingredients.length === 0 ? <p>まだ書かれていません。</p> : (
-            <dl className="ingredients">
-              {dish.ingredients.map((line) => (
-                <div key={line.name}>
-                  <dt>{line.name}</dt>
-                  <dd>{line.amount}</dd>
-                </div>
-              ))}
-            </dl>
+            <IngredientList ingredients={dish.ingredients} />
           )}
 
           <h2>作り方</h2>
           {dish.steps ? (
             <ol className="steps">
-              {dish.steps.split('\n').filter((s) => s.trim()).map((step, i) => <li key={i}>{step}</li>)}
+              {dish.steps.split('\n').filter((s) => s.trim()).map((step, i) => <li key={i}><StepText text={step} /></li>)}
             </ol>
           ) : <p>まだ書かれていません。</p>}
+
+          {dish.tip && <p className="tip"><b>コツ</b>{dish.tip}</p>}
 
           {dish.memo && (
             <>

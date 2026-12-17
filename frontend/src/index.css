@@ -171,10 +171,31 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .cook-time.quick { background: var(--yolk); }
 
 /* 詳細 */
-.ingredients { margin: 0; padding: 0 1rem; border-radius: 10px; background: var(--paper); }
-.ingredients div { display: flex; gap: 1rem; justify-content: space-between; padding: 0.5rem 0; }
-.ingredients div + div { border-top: 1px solid var(--line); }
-.ingredients dd { margin: 0; text-align: right; }
+.ingredients { margin: 0; padding: 0 1rem; border-radius: 10px; background: var(--paper); list-style: none; }
+.ingredients li + li { border-top: 1px solid var(--line); }
+.ingredient-line { display: flex; gap: 1rem; align-items: center; justify-content: space-between; min-height: 2.75rem; }
+.ingredient-line > :last-child { text-align: right; }
+summary { cursor: pointer; }
+/* 押せる材料は、点線の下線で見分ける */
+summary.ingredient-line { list-style: none; }
+summary.ingredient-line::-webkit-details-marker { display: none; }
+summary.ingredient-line > :first-child, .word { text-decoration: underline dotted var(--main); text-underline-offset: 0.3em; }
+.substitutes { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: 6px; background: var(--base); font-size: 0.95rem; }
+.substitutes div + div { margin-top: 0.5rem; }
+.substitutes dt { font-weight: 700; }
+.substitutes dd { margin: 0; }
+.amount-guide { margin-top: 0.75rem; }
+.amount-guide dl { margin: 0.25rem 0 0; font-size: 0.95rem; }
+.amount-guide dl div { display: flex; gap: 1rem; padding: 0.2rem 0; }
+.amount-guide dt { flex: 0 0 4.5rem; font-weight: 700; }
+.amount-guide dd { margin: 0; }
+.taste { margin: 1rem 0 0; }
+.taste b, .tip b, .word-note b { margin-right: 0.75rem; color: var(--main-dark); }
+.tip { margin: 1rem 0 0; padding: 0.75rem 1rem; border-radius: 10px; background: #fdf1c9; }
+.word { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font-weight: inherit; }
+.word:hover, .word[aria-expanded='true'] { background: #fdf1c9; }
+.word-note { display: block; margin: 0.35rem 0; padding: 0.5rem 0.75rem; border-radius: 6px; background: var(--paper); font-size: 0.95rem; }
+.dish-taste { display: block; font-size: 0.9rem; }
 .steps { margin: 0; padding-left: 1.75rem; }
 .steps li { padding: 0.35rem 0 0.35rem 0.25rem; }
 .steps li::marker { color: var(--main); font-weight: 700; }

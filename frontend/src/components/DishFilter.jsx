@@ -47,6 +47,11 @@ export default function DishFilter({ params, onChange }) {
             onChange={(e) => onChange('spicy', e.target.checked ? 'false' : '')} />
           辛くないもの
         </label>
+        <label className="check">
+          <input type="checkbox" checked={params.get('adventurous') === 'true'}
+            onChange={(e) => onChange('adventurous', e.target.checked ? 'true' : '')} />
+          変わり種
+        </label>
       </div>
       {(categories.error || genres.error) && (
         <p className="error" role="alert">{(categories.error ?? genres.error).message}</p>

@@ -43,8 +43,10 @@ export default function DishesPage() {
                       <span>{dish.categoryName}</span>
                       {dish.genres.map((genre) => <span key={genre}>{genre}</span>)}
                       {dish.spicy && <span className="tag-spicy">辛い</span>}
+                      {dish.taste && <span className="tag-mine">変わり種</span>}
                       {dish.mine && <span className="tag-mine">うちの料理</span>}
                     </span>
+                    {dish.taste && <span className="dish-taste">{dish.taste}</span>}
                   </span>
                   <CookTime dish={dish} />
                 </Link>
