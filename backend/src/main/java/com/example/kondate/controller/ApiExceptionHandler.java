@@ -2,6 +2,8 @@ package com.example.kondate.controller;
 
 import com.example.kondate.dto.MessageResponse;
 import com.example.kondate.service.BadInputException;
+import com.example.kondate.service.ForbiddenException;
+import com.example.kondate.service.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
@@ -37,6 +39,18 @@ public class ApiExceptionHandler {
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
 	public MessageResponse handle(MethodArgumentTypeMismatchException e) {
 		return new MessageResponse("指定した値の形が正しくありません");
+	}
+
+	@ExceptionHandler
+	@ResponseStatus(HttpStatus.NOT_FOUND)
+	public MessageResponse handle(NotFoundException e) {
+		return new MessageResponse(e.getMessage());
+	}
+
+	@ExceptionHandler
+	@ResponseStatus(HttpStatus.FORBIDDEN)
+	public MessageResponse handle(ForbiddenException e) {
+		return new MessageResponse(e.getMessage());
 	}
 
 	@ExceptionHandler

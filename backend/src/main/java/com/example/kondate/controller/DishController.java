@@ -1,16 +1,26 @@
 package com.example.kondate.controller;
 
+import com.example.kondate.dto.DishDetail;
+import com.example.kondate.dto.DishForm;
 import com.example.kondate.dto.DishSummary;
 import com.example.kondate.service.DishService;
 import com.example.kondate.service.UserService;
+import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 料理の一覧・絞り込み。 */
+/** 料理の一覧・詳細・登録・編集・削除。 */
 @RestController
 @RequestMapping("/api/dishes")
 public class DishController {
@@ -29,5 +39,27 @@ public class DishController {
 			@RequestParam(required = false) Boolean spicy, @RequestParam(required = false) String ingredient,
 			Authentication authentication) {
 		return dishService.search(userService.current(authentication), category, genre, maxMinutes, spicy, ingredient);
+	}
+
+	@GetMapping("/{id}")
+	public DishDetail detail(@PathVariable Long id, Authentication authentication) {
+		return dishService.detail(userService.current(authentication), id);
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	public DishDetail create(@Valid @RequestBody DishForm form, Authentication authentication) {
+		return dishService.create(userService.current(authentication), form);
+	}
+
+	@PutMapping("/{id}")
+	public DishDetail update(@PathVariable Long id, @Valid @RequestBody DishForm form, Authentication authentication) {
+		return dishService.update(userService.current(authentication), id, form);
+	}
+
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void delete(@PathVariable Long id, Authentication authentication) {
+		dishService.delete(userService.current(authentication), id);
 	}
 }

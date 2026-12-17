@@ -29,7 +29,7 @@ public class DishIngredient {
 	private Ingredient ingredient;
 
 	/** 「大さじ1」のような分量。 */
-	@Column(length = 30)
+	@Column(length = 100)
 	private String amount;
 
 	protected DishIngredient() {

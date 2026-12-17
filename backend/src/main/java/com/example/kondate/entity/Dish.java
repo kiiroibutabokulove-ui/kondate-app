@@ -56,8 +56,16 @@ public class Dish {
 	@Column(length = 10)
 	private MainType mainType;
 
+	/** 作り方。1行に1手順。 */
+	@Column(length = 2000)
+	private String steps;
+
 	@Column(length = 500)
 	private String memo;
+
+	/** 参考にしたレシピのURL。 */
+	@Column(length = 500)
+	private String recipeUrl;
 
 	@OneToMany(mappedBy = "dish", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("id")
@@ -74,6 +82,10 @@ public class Dish {
 
 	public Dish(User user, Category category, String name, int cookMinutes, boolean spicy) {
 		this.user = user;
+		changeBasics(category, name, cookMinutes, spicy);
+	}
+
+	public final void changeBasics(Category category, String name, int cookMinutes, boolean spicy) {
 		this.category = category;
 		this.name = name;
 		this.cookMinutes = cookMinutes;
@@ -86,6 +98,11 @@ public class Dish {
 
 	public void addGenre(Genre genre) {
 		genres.add(genre);
+	}
+
+	/** 最初から入っている共通の料理かどうか。 */
+	public boolean isCommon() {
+		return user == null;
 	}
 
 	/** この利用者が登録した料理かどうか。 */
@@ -140,6 +157,22 @@ public class Dish {
 
 	public Set<Genre> getGenres() {
 		return genres;
+	}
+
+	public String getSteps() {
+		return steps;
+	}
+
+	public void setSteps(String steps) {
+		this.steps = steps;
+	}
+
+	public String getRecipeUrl() {
+		return recipeUrl;
+	}
+
+	public void setRecipeUrl(String recipeUrl) {
+		this.recipeUrl = recipeUrl;
 	}
 
 	public List<DishIngredient> getIngredients() {

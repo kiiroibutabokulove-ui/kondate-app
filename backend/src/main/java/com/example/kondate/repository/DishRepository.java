@@ -3,12 +3,14 @@ package com.example.kondate.repository;
 import com.example.kondate.entity.Dish;
 import com.example.kondate.entity.User;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface DishRepository extends JpaRepository<Dish, Long> {
 
-	boolean existsByUserIsNull();
+	/** 共通の料理を名前で探す。 */
+	Optional<Dish> findByUserIsNullAndName(String name);
 
 	/** 共通の料理と自分の料理から、条件に合うものを探す。null の条件は無視する。 */
 	@Query("""

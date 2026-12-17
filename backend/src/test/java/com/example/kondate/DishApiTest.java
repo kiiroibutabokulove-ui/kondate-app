@@ -1,0 +1,143 @@
+package com.example.kondate;
+
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.kondate.entity.Dish;
+import com.example.kondate.repository.CategoryRepository;
+import com.example.kondate.repository.DishRepository;
+import com.example.kondate.repository.GenreRepository;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+class DishApiTest extends ApiTestSupport {
+
+	@Autowired
+	DishRepository dishes;
+	@Autowired
+	CategoryRepository categories;
+	@Autowired
+	GenreRepository genres;
+
+	MockHttpSession hanako;
+	Long commonDishId;
+
+	@BeforeEach
+	void 準備() throws Exception {
+		hanako = signup("hanako");
+		commonDishId = dishes.findAll().stream().filter(d -> d.getName().equals("豚の生姜焼き")).findFirst()
+				.map(Dish::getId).orElseThrow();
+	}
+
+	private String json(String name, String minutes, String ingredients, String url) {
+		return """
+				{"name":"%s","categoryId":%d,"genreIds":[%d],"cookMinutes":%s,"spicy":false,"mainType":"MEAT",
+				 "ingredients":%s,"steps":"切る\\n焼く","memo":"子どもに好評","recipeUrl":"%s"}"""
+				.formatted(name, categories.findByName("主菜").orElseThrow().getId(),
+						genres.findByName("和食").orElseThrow().getId(), minutes, ingredients, url);
+	}
+
+	private ResultActions sendJson(MockHttpServletRequestBuilder request, String json) throws Exception {
+		return mvc.perform(withCsrf(request).session(hanako).contentType(MediaType.APPLICATION_JSON).content(json));
+	}
+
+	private long create(String ingredients) throws Exception {
+		String body = sendJson(post("/api/dishes"), json("うちの炒め物", "12", ingredients, "https://example.com/r/1"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		return JsonPath.<Integer>read(body, "$.id");
+	}
+
+	@Test
+	void 共通の料理の材料と作り方を見られる() throws Exception {
+		mvc.perform(get("/api/dishes/" + commonDishId).session(hanako)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.ingredients[0].name").value("豚こま切れ肉"))
+				.andExpect(jsonPath("$.ingredients[0].amount").value("400g"))
+				.andExpect(jsonPath("$.steps").isNotEmpty())
+				.andExpect(jsonPath("$.mine").value(false));
+	}
+
+	@Test
+	void 登録した料理が詳細と一覧に出る() throws Exception {
+		long id = create("[{\"name\":\"豚こま切れ肉\",\"amount\":\"200g\"},{\"name\":\"\",\"amount\":\"\"}]");
+		mvc.perform(get("/api/dishes/" + id).session(hanako)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.name").value("うちの炒め物"))
+				.andExpect(jsonPath("$.ingredients", hasSize(1)))
+				.andExpect(jsonPath("$.steps").value("切る\n焼く"))
+				.andExpect(jsonPath("$.memo").value("子どもに好評"))
+				.andExpect(jsonPath("$.recipeUrl").value("https://example.com/r/1"))
+				.andExpect(jsonPath("$.genres[0].name").value("和食"))
+				.andExpect(jsonPath("$.mine").value(true));
+		mvc.perform(get("/api/dishes").session(hanako)).andExpect(jsonPath("$[*].name", hasItem("うちの炒め物")));
+	}
+
+	@Test
+	void 同じ材料を2行書いても1つにまとめる() throws Exception {
+		long id = create("[{\"name\":\"卵\",\"amount\":\"2個\"},{\"name\":\" 卵 \",\"amount\":\"1個\"}]");
+		mvc.perform(get("/api/dishes/" + id).session(hanako)).andExpect(jsonPath("$.ingredients", hasSize(1)))
+				.andExpect(jsonPath("$.ingredients[0].amount").value("2個＋1個"));
+	}
+
+	@Test
+	void 入力に不備があると登録できない() throws Exception {
+		sendJson(post("/api/dishes"), json(" ", "12", "[]", "")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("料理名を入力してください"));
+		sendJson(post("/api/dishes"), json("料理", "0", "[]", "")).andExpect(status().isBadRequest());
+		sendJson(post("/api/dishes"), json("料理", "null", "[]", "")).andExpect(status().isBadRequest());
+		sendJson(post("/api/dishes"), json("料理", "\"abc\"", "[]", "")).andExpect(status().isBadRequest());
+		sendJson(post("/api/dishes"), json("料理", "10", "[]", "javascript:alert(1)")).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 自分の料理を編集できる() throws Exception {
+		long id = create("[{\"name\":\"卵\",\"amount\":\"2個\"},{\"name\":\"にら\",\"amount\":\"1束\"}]");
+		sendJson(put("/api/dishes/" + id), json("にら玉", "8", "[{\"name\":\"卵\",\"amount\":\"3個\"}]", ""))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.name").value("にら玉"))
+				.andExpect(jsonPath("$.ingredients", hasSize(1)))
+				.andExpect(jsonPath("$.ingredients[0].amount").value("3個"))
+				.andExpect(jsonPath("$.recipeUrl").doesNotExist());
+	}
+
+	@Test
+	void 自分の料理を削除できる() throws Exception {
+		long id = create("[{\"name\":\"卵\",\"amount\":\"2個\"}]");
+		mvc.perform(withCsrf(delete("/api/dishes/" + id)).session(hanako)).andExpect(status().isNoContent());
+		mvc.perform(get("/api/dishes/" + id).session(hanako)).andExpect(status().isNotFound());
+		mvc.perform(get("/api/dishes").session(hanako)).andExpect(jsonPath("$[*].name", not(hasItem("うちの炒め物"))));
+	}
+
+	@Test
+	void 共通の料理は編集も削除もできない() throws Exception {
+		mvc.perform(withCsrf(delete("/api/dishes/" + commonDishId)).session(hanako)).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.message").isNotEmpty());
+		sendJson(put("/api/dishes/" + commonDishId), json("変更", "10", "[]", "")).andExpect(status().isForbidden());
+	}
+
+	@Test
+	void 他の家庭の料理は無いものとして扱う() throws Exception {
+		long id = create("[]");
+		MockHttpSession taro = signup("taro");
+		mvc.perform(get("/api/dishes/" + id).session(taro)).andExpect(status().isNotFound());
+		mvc.perform(withCsrf(delete("/api/dishes/" + id)).session(taro)).andExpect(status().isNotFound());
+		mvc.perform(withCsrf(put("/api/dishes/" + id)).session(taro).contentType(MediaType.APPLICATION_JSON)
+				.content(json("乗っ取り", "10", "[]", ""))).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void 共通の料理にはすべて作り方がある() {
+		org.assertj.core.api.Assertions.assertThat(dishes.findAll()).hasSizeGreaterThanOrEqualTo(50)
+				.allSatisfy(d -> org.assertj.core.api.Assertions.assertThat(d.getSteps()).as(d.getName()).contains("\n"));
+	}
+}

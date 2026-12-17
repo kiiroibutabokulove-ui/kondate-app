@@ -1,19 +1,38 @@
 package com.example.kondate.service;
 
+import com.example.kondate.dto.DishDetail;
+import com.example.kondate.dto.DishForm;
 import com.example.kondate.dto.DishSummary;
+import com.example.kondate.entity.Category;
+import com.example.kondate.entity.Dish;
+import com.example.kondate.entity.Ingredient;
 import com.example.kondate.entity.User;
+import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
+import com.example.kondate.repository.GenreRepository;
+import com.example.kondate.repository.IngredientRepository;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DishService {
 
-	private final DishRepository dishes;
+	private static final String MAIN_DISH = "主菜";
 
-	public DishService(DishRepository dishes) {
+	private final DishRepository dishes;
+	private final CategoryRepository categories;
+	private final GenreRepository genres;
+	private final IngredientRepository ingredients;
+
+	public DishService(DishRepository dishes, CategoryRepository categories, GenreRepository genres,
+			IngredientRepository ingredients) {
 		this.dishes = dishes;
+		this.categories = categories;
+		this.genres = genres;
+		this.ingredients = ingredients;
 	}
 
 	@Transactional(readOnly = true)
@@ -22,9 +41,97 @@ public class DishService {
 		if (maxMinutes != null && maxMinutes < 1) {
 			throw new BadInputException("調理時間は1分以上にしてください");
 		}
-		String ingredientName = ingredient == null || ingredient.isBlank() ? null : ingredient.strip();
-		return dishes.search(user, categoryId, genreId, maxMinutes, spicy, ingredientName).stream()
+		return dishes.search(user, categoryId, genreId, maxMinutes, spicy, emptyToNull(ingredient)).stream()
 				.map(dish -> DishSummary.from(dish, user))
 				.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public DishDetail detail(User user, Long id) {
+		return DishDetail.from(findVisible(user, id), user);
+	}
+
+	@Transactional
+	public DishDetail create(User user, DishForm form) {
+		Dish dish = new Dish(user, findCategory(form), form.name().strip(), form.cookMinutes(), form.spicy());
+		fill(dish, form);
+		return DishDetail.from(dishes.save(dish), user);
+	}
+
+	@Transactional
+	public DishDetail update(User user, Long id, DishForm form) {
+		Dish dish = findEditable(user, id);
+		dish.changeBasics(findCategory(form), form.name().strip(), form.cookMinutes(), form.spicy());
+		dish.getGenres().clear();
+		dish.getIngredients().clear();
+		dishes.flush(); // 古い材料を先に消してから、新しい材料を入れる
+		fill(dish, form);
+		return DishDetail.from(dish, user);
+	}
+
+	@Transactional
+	public void delete(User user, Long id) {
+		dishes.delete(findEditable(user, id));
+	}
+
+	/** 共通の料理か自分の料理を探す。他の家庭の料理は、あることも教えない。 */
+	private Dish findVisible(User user, Long id) {
+		return dishes.findById(id)
+				.filter(dish -> dish.isCommon() || dish.isOwnedBy(user))
+				.orElseThrow(() -> new NotFoundException("料理が見つかりません"));
+	}
+
+	private Dish findEditable(User user, Long id) {
+		Dish dish = findVisible(user, id);
+		if (dish.isCommon()) {
+			throw new ForbiddenException("最初から入っている料理は、変更や削除ができません");
+		}
+		return dish;
+	}
+
+	private Category findCategory(DishForm form) {
+		return categories.findById(form.categoryId())
+				.orElseThrow(() -> new BadInputException("種類を選んでください"));
+	}
+
+	/** ジャンル・材料・作り方などを入れる。 */
+	private void fill(Dish dish, DishForm form) {
+		if (form.genreIds() != null) {
+			genres.findAllById(form.genreIds()).forEach(dish::addGenre);
+		}
+		dish.setMainType(dish.getCategory().getName().equals(MAIN_DISH) ? form.mainType() : null);
+		dish.setSteps(emptyToNull(form.steps()));
+		dish.setMemo(emptyToNull(form.memo()));
+		dish.setRecipeUrl(emptyToNull(form.recipeUrl()));
+		mergeSameIngredients(form.ingredients()).forEach((name, amount) ->
+				dish.addIngredient(findOrCreateIngredient(name), emptyToNull(amount)));
+	}
+
+	/** 同じ材料が2行あれば「2個＋1個」のように1つにまとめる。名前が空の行は無視する。 */
+	private static Map<String, String> mergeSameIngredients(List<DishForm.IngredientLine> lines) {
+		Map<String, String> merged = new LinkedHashMap<>();
+		if (lines == null) {
+			return merged;
+		}
+		for (DishForm.IngredientLine line : lines) {
+			String name = emptyToNull(line.name());
+			if (name == null) {
+				continue;
+			}
+			String amount = line.amount() == null ? "" : line.amount().strip();
+			merged.merge(name, amount, (a, b) -> a.isEmpty() || b.isEmpty() ? a + b : a + "＋" + b);
+		}
+		if (merged.values().stream().anyMatch(amount -> amount.length() > 100)) {
+			throw new BadInputException("同じ材料の行が多すぎます。1行にまとめてください");
+		}
+		return merged;
+	}
+
+	private Ingredient findOrCreateIngredient(String name) {
+		return ingredients.findByName(name).orElseGet(() -> ingredients.save(new Ingredient(name)));
+	}
+
+	private static String emptyToNull(String text) {
+		return text == null || text.isBlank() ? null : text.strip();
 	}
 }

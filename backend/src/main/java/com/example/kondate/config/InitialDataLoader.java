@@ -18,9 +18,11 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 最初に起動した時だけ、種類・ジャンル・共通の料理を登録する。料理は initial-dishes.csv に書く。 */
+/** 起動した時に、まだ無い種類・ジャンル・共通の料理を登録する。料理は initial-dishes.csv に書く。 */
 @Component
 public class InitialDataLoader implements ApplicationRunner {
+
+	private static final List<String> CATEGORIES = List.of("主菜", "副菜", "汁物");
 
 	private static final List<String> GENRES = List.of(
 			// 国・地域
@@ -44,25 +46,30 @@ public class InitialDataLoader implements ApplicationRunner {
 	@Override
 	@Transactional
 	public void run(ApplicationArguments args) throws IOException {
-		if (categories.count() == 0) {
-			List.of("主菜", "副菜", "汁物").forEach(name -> categories.save(new Category(name)));
+		for (String name : CATEGORIES) {
+			categories.findByName(name).orElseGet(() -> categories.save(new Category(name)));
 		}
-		if (genres.count() == 0) {
-			GENRES.forEach(name -> genres.save(new Genre(name)));
+		for (String name : GENRES) {
+			genres.findByName(name).orElseGet(() -> genres.save(new Genre(name)));
 		}
-		if (!dishes.existsByUserIsNull()) {
-			new ClassPathResource("initial-dishes.csv").getContentAsString(StandardCharsets.UTF_8).lines()
-					.skip(1) // 見出しの行
-					.filter(line -> !line.isBlank())
-					.forEach(this::saveDish);
-		}
+		new ClassPathResource("initial-dishes.csv").getContentAsString(StandardCharsets.UTF_8).lines()
+				.skip(1) // 見出しの行
+				.filter(line -> !line.isBlank())
+				.map(line -> line.split(","))
+				.forEach(this::saveDish);
 	}
 
-	/** 1行＝「種類,料理名,分,辛い,肉魚,ジャンル;ジャンル,材料:分量;材料:分量」 */
-	private void saveDish(String line) {
-		String[] cells = line.split(",");
+	/** 1行＝「種類,料理名,分,辛い,肉魚,ジャンル;ジャンル,材料:分量;材料:分量,手順|手順」 */
+	private void saveDish(String[] cells) {
+		String steps = cells[7].replace('|', '\n');
+		Dish saved = dishes.findByUserIsNullAndName(cells[1]).orElse(null);
+		if (saved != null) {
+			saved.setSteps(steps);
+			return;
+		}
 		Category category = categories.findByName(cells[0]).orElseThrow();
 		Dish dish = new Dish(null, category, cells[1], Integer.parseInt(cells[2]), cells[3].equals("辛い"));
+		dish.setSteps(steps);
 		dish.setMainType(switch (cells[4]) {
 			case "肉" -> MainType.MEAT;
 			case "魚" -> MainType.FISH;
