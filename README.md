@@ -238,6 +238,18 @@ npm run dev
 
 ブラウザで http://localhost:5173 を開き、「新規登録」から始めます。
 
+### スマホで開く（任意）
+
+パソコンと同じWi-Fiにつないだスマホからも使えます。バックエンドを起動したまま、`npm run dev`の代わりに次を実行します。
+
+```powershell
+cd frontend
+npm run phone
+```
+
+`Network:`の行に出た`http://192.168.…:4173/`を、スマホのブラウザで開きます。
+同じWi-Fiにいる人なら誰でも開けるので、自宅のWi-Fiだけで使ってください。
+
 ### テスト
 
 ```powershell

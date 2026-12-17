@@ -17,6 +17,8 @@ spring:
       # 一覧のジャンルなどを、1品ずつではなくまとめて読む
       hibernate.default_batch_fetch_size: 50
 server:
+  # このパソコンの中からだけ受け付ける（スマホからの通信は、画面側のViteが受けて渡す）
+  address: localhost
   port: 8080
   servlet:
     session:
