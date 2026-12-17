@@ -36,9 +36,10 @@ public class DishController {
 	@GetMapping
 	public List<DishSummary> list(@RequestParam(required = false) Long category,
 			@RequestParam(required = false) Long genre, @RequestParam(required = false) Integer maxMinutes,
-			@RequestParam(required = false) Boolean spicy, @RequestParam(required = false) String ingredient,
-			Authentication authentication) {
-		return dishService.search(userService.current(authentication), category, genre, maxMinutes, spicy, ingredient);
+			@RequestParam(required = false) Boolean spicy, @RequestParam(required = false) Boolean adventurous,
+			@RequestParam(required = false) String ingredient, Authentication authentication) {
+		return dishService.search(userService.current(authentication), category, genre, maxMinutes, spicy,
+				adventurous, ingredient);
 	}
 
 	@GetMapping("/{id}")

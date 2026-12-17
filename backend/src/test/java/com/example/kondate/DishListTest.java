@@ -97,6 +97,13 @@ class DishListTest extends ApiTestSupport {
 	}
 
 	@Test
+	void 変わり種だけに絞り込め味の説明が付く() throws Exception {
+		list("?adventurous=true").andExpect(jsonPath("$[*].name", hasItem("ビビンバ")))
+				.andExpect(jsonPath("$[*].name", not(hasItem("肉じゃが"))))
+				.andExpect(jsonPath("$[*].taste", everyItem(is(not(""))))).andExpect(jsonPath("$.length()").value(18));
+	}
+
+	@Test
 	void 時短は15分以内の料理に付く() throws Exception {
 		list("").andExpect(jsonPath("$[?(@.quick==true)].cookMinutes", everyItem(lessThanOrEqualTo(15))))
 				.andExpect(jsonPath("$[?(@.quick==false)].cookMinutes", everyItem(greaterThan(15))));

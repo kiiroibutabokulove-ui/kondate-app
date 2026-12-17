@@ -1,5 +1,6 @@
 package com.example.kondate;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
@@ -14,6 +15,7 @@ import com.example.kondate.entity.Dish;
 import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
 import com.example.kondate.repository.GenreRepository;
+import com.example.kondate.repository.SubstituteRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,8 @@ class DishApiTest extends ApiTestSupport {
 	CategoryRepository categories;
 	@Autowired
 	GenreRepository genres;
+	@Autowired
+	SubstituteRepository substitutes;
 
 	MockHttpSession hanako;
 	Long commonDishId;
@@ -136,8 +140,37 @@ class DishApiTest extends ApiTestSupport {
 	}
 
 	@Test
+	void 材料の代用品が一緒に返る() throws Exception {
+		mvc.perform(get("/api/dishes/" + commonDishId).session(hanako))
+				.andExpect(jsonPath("$.ingredients[?(@.name=='みりん')].substitutes[0].name").isNotEmpty())
+				.andExpect(jsonPath("$.ingredients[?(@.name=='みりん')].substitutes[0].note").isNotEmpty())
+				.andExpect(jsonPath("$.tip").isNotEmpty());
+	}
+
+	@Test
+	void 代用品の無い材料は空の一覧になる() throws Exception {
+		long id = create("[{\"name\":\"うちだけの材料\",\"amount\":\"1個\"}]");
+		mvc.perform(get("/api/dishes/" + id).session(hanako))
+				.andExpect(jsonPath("$.ingredients[0].substitutes", hasSize(0)));
+	}
+
+	@Test
+	void 共通の料理の材料にはすべて代用の案内がある() {
+		var guided = substitutes.findAll().stream().map(s -> s.getIngredient().getName()).toList();
+		assertThat(dishes.findAll().stream()
+				.flatMap(d -> d.getIngredients().stream()).map(line -> line.getIngredient().getName()).distinct())
+				.isSubsetOf(guided);
+	}
+
+	@Test
+	void 共通の料理は100品ですべてにコツがある() {
+		assertThat(dishes.findAll()).hasSize(100)
+				.allSatisfy(d -> assertThat(d.getTip()).as(d.getName()).isNotBlank());
+	}
+
+	@Test
 	void 共通の料理にはすべて作り方がある() {
-		org.assertj.core.api.Assertions.assertThat(dishes.findAll()).hasSizeGreaterThanOrEqualTo(50)
-				.allSatisfy(d -> org.assertj.core.api.Assertions.assertThat(d.getSteps()).as(d.getName()).contains("\n"));
+		assertThat(dishes.findAll())
+				.allSatisfy(d -> assertThat(d.getSteps()).as(d.getName()).contains("\n"));
 	}
 }

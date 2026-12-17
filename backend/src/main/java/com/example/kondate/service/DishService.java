@@ -5,15 +5,18 @@ import com.example.kondate.dto.DishForm;
 import com.example.kondate.dto.DishSummary;
 import com.example.kondate.entity.Category;
 import com.example.kondate.entity.Dish;
+import com.example.kondate.entity.DishIngredient;
 import com.example.kondate.entity.Ingredient;
 import com.example.kondate.entity.User;
 import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
 import com.example.kondate.repository.GenreRepository;
 import com.example.kondate.repository.IngredientRepository;
+import com.example.kondate.repository.SubstituteRepository;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,36 +29,39 @@ public class DishService {
 	private final CategoryRepository categories;
 	private final GenreRepository genres;
 	private final IngredientRepository ingredients;
+	private final SubstituteRepository substitutes;
 
 	public DishService(DishRepository dishes, CategoryRepository categories, GenreRepository genres,
-			IngredientRepository ingredients) {
+			IngredientRepository ingredients, SubstituteRepository substitutes) {
 		this.dishes = dishes;
 		this.categories = categories;
 		this.genres = genres;
 		this.ingredients = ingredients;
+		this.substitutes = substitutes;
 	}
 
 	@Transactional(readOnly = true)
 	public List<DishSummary> search(User user, Long categoryId, Long genreId, Integer maxMinutes, Boolean spicy,
-			String ingredient) {
+			Boolean adventurous, String ingredient) {
 		if (maxMinutes != null && maxMinutes < 1) {
 			throw new BadInputException("調理時間は1分以上にしてください");
 		}
-		return dishes.search(user, categoryId, genreId, maxMinutes, spicy, emptyToNull(ingredient)).stream()
+		return dishes.search(user, categoryId, genreId, maxMinutes, spicy, adventurous, emptyToNull(ingredient))
+				.stream()
 				.map(dish -> DishSummary.from(dish, user))
 				.toList();
 	}
 
 	@Transactional(readOnly = true)
 	public DishDetail detail(User user, Long id) {
-		return DishDetail.from(findVisible(user, id), user);
+		return toDetail(findVisible(user, id), user);
 	}
 
 	@Transactional
 	public DishDetail create(User user, DishForm form) {
 		Dish dish = new Dish(user, findCategory(form), form.name().strip(), form.cookMinutes(), form.spicy());
 		fill(dish, form);
-		return DishDetail.from(dishes.save(dish), user);
+		return toDetail(dishes.save(dish), user);
 	}
 
 	@Transactional
@@ -66,12 +72,22 @@ public class DishService {
 		dish.getIngredients().clear();
 		dishes.flush(); // 古い材料を先に消してから、新しい材料を入れる
 		fill(dish, form);
-		return DishDetail.from(dish, user);
+		return toDetail(dish, user);
 	}
 
 	@Transactional
 	public void delete(User user, Long id) {
 		dishes.delete(findEditable(user, id));
+	}
+
+	/** 料理に、材料ごとの代用品を付けて返す。 */
+	private DishDetail toDetail(Dish dish, User user) {
+		List<Ingredient> used = dish.getIngredients().stream().map(DishIngredient::getIngredient).toList();
+		Map<Long, List<DishDetail.SubstituteDetail>> found = substitutes.findByIngredientInOrderById(used).stream()
+				.collect(Collectors.groupingBy(s -> s.getIngredient().getId(),
+						Collectors.mapping(s -> new DishDetail.SubstituteDetail(s.getName(), s.getNote()),
+								Collectors.toList())));
+		return DishDetail.from(dish, user, found);
 	}
 
 	/** 共通の料理か自分の料理を探す。他の家庭の料理は、あることも教えない。 */

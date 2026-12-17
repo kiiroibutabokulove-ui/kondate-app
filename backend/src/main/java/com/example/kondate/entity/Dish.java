@@ -60,6 +60,14 @@ public class Dish {
 	@Column(length = 2000)
 	private String steps;
 
+	/** 失敗しないためのコツ。共通の料理だけに入る。 */
+	@Column(length = 200)
+	private String tip;
+
+	/** どんな味か。食べたことのない人が多い「変わり種」の料理だけに入る。 */
+	@Column(length = 200)
+	private String taste;
+
 	@Column(length = 500)
 	private String memo;
 
@@ -165,6 +173,22 @@ public class Dish {
 
 	public void setSteps(String steps) {
 		this.steps = steps;
+	}
+
+	public String getTip() {
+		return tip;
+	}
+
+	public void setTip(String tip) {
+		this.tip = tip;
+	}
+
+	public String getTaste() {
+		return taste;
+	}
+
+	public void setTaste(String taste) {
+		this.taste = taste;
 	}
 
 	public String getRecipeUrl() {

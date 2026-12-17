@@ -20,10 +20,13 @@ public interface DishRepository extends JpaRepository<Dish, Long> {
 			  and (:genreId is null or exists (select 1 from d.genres g where g.id = :genreId))
 			  and (:maxMinutes is null or d.cookMinutes <= :maxMinutes)
 			  and (:spicy is null or d.spicy = :spicy)
+			  and (:adventurous is null or (:adventurous = true and d.taste is not null)
+			        or (:adventurous = false and d.taste is null))
 			  and (:ingredient is null or exists (
 			        select 1 from DishIngredient di
 			        where di.dish = d and locate(:ingredient, di.ingredient.name) > 0))
 			order by c.id, d.id
 			""")
-	List<Dish> search(User user, Long categoryId, Long genreId, Integer maxMinutes, Boolean spicy, String ingredient);
+	List<Dish> search(User user, Long categoryId, Long genreId, Integer maxMinutes, Boolean spicy, Boolean adventurous,
+			String ingredient);
 }

@@ -5,10 +5,12 @@ import com.example.kondate.entity.Dish;
 import com.example.kondate.entity.Genre;
 import com.example.kondate.entity.Ingredient;
 import com.example.kondate.entity.MainType;
+import com.example.kondate.entity.Substitute;
 import com.example.kondate.repository.CategoryRepository;
 import com.example.kondate.repository.DishRepository;
 import com.example.kondate.repository.GenreRepository;
 import com.example.kondate.repository.IngredientRepository;
+import com.example.kondate.repository.SubstituteRepository;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -18,7 +20,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 起動した時に、まだ無い種類・ジャンル・共通の料理を登録する。料理は initial-dishes.csv に書く。 */
+/** 起動した時に、種類・ジャンル・共通の料理・代用品を登録する。中身は resources の CSV に書く。 */
 @Component
 public class InitialDataLoader implements ApplicationRunner {
 
@@ -34,13 +36,15 @@ public class InitialDataLoader implements ApplicationRunner {
 	private final DishRepository dishes;
 	private final IngredientRepository ingredients;
 	private final GenreRepository genres;
+	private final SubstituteRepository substitutes;
 
 	public InitialDataLoader(CategoryRepository categories, DishRepository dishes, IngredientRepository ingredients,
-			GenreRepository genres) {
+			GenreRepository genres, SubstituteRepository substitutes) {
 		this.categories = categories;
 		this.dishes = dishes;
 		this.ingredients = ingredients;
 		this.genres = genres;
+		this.substitutes = substitutes;
 	}
 
 	@Override
@@ -52,24 +56,31 @@ public class InitialDataLoader implements ApplicationRunner {
 		for (String name : GENRES) {
 			genres.findByName(name).orElseGet(() -> genres.save(new Genre(name)));
 		}
-		new ClassPathResource("initial-dishes.csv").getContentAsString(StandardCharsets.UTF_8).lines()
-				.skip(1) // 見出しの行
-				.filter(line -> !line.isBlank())
-				.map(line -> line.split(","))
-				.forEach(this::saveDish);
+		readLines("initial-dishes.csv").forEach(this::saveDish);
+		readLines("substitutes.csv").forEach(this::saveSubstitute);
 	}
 
-	/** 1行＝「種類,料理名,分,辛い,肉魚,ジャンル;ジャンル,材料:分量;材料:分量,手順|手順」 */
+	private static List<String[]> readLines(String fileName) throws IOException {
+		return new ClassPathResource(fileName).getContentAsString(StandardCharsets.UTF_8).lines()
+				.skip(1) // 見出しの行
+				.filter(line -> !line.isBlank())
+				.map(line -> line.split(",", -1))
+				.toList();
+	}
+
+	/** 1行＝「種類,料理名,分,辛い,肉魚,ジャンル;ジャンル,材料:分量;材料:分量,手順|手順,コツ,どんな味」 */
 	private void saveDish(String[] cells) {
-		String steps = cells[7].replace('|', '\n');
-		Dish saved = dishes.findByUserIsNullAndName(cells[1]).orElse(null);
-		if (saved != null) {
-			saved.setSteps(steps);
-			return;
-		}
+		Dish dish = dishes.findByUserIsNullAndName(cells[1]).orElseGet(() -> newDish(cells));
+		// 文章は、ファイルを直したら次の起動で新しくなる
+		dish.setSteps(cells[7].replace('|', '\n'));
+		dish.setTip(cells[8]);
+		dish.setTaste(cells[9].isEmpty() ? null : cells[9]);
+		dishes.save(dish);
+	}
+
+	private Dish newDish(String[] cells) {
 		Category category = categories.findByName(cells[0]).orElseThrow();
 		Dish dish = new Dish(null, category, cells[1], Integer.parseInt(cells[2]), cells[3].equals("辛い"));
-		dish.setSteps(steps);
 		dish.setMainType(switch (cells[4]) {
 			case "肉" -> MainType.MEAT;
 			case "魚" -> MainType.FISH;
@@ -81,10 +92,20 @@ public class InitialDataLoader implements ApplicationRunner {
 		}
 		for (String item : cells[6].split(";")) {
 			String[] nameAndAmount = item.split(":");
-			Ingredient ingredient = ingredients.findByName(nameAndAmount[0])
-					.orElseGet(() -> ingredients.save(new Ingredient(nameAndAmount[0])));
-			dish.addIngredient(ingredient, nameAndAmount[1]);
+			dish.addIngredient(findOrCreateIngredient(nameAndAmount[0]), nameAndAmount[1]);
 		}
-		dishes.save(dish);
+		return dish;
+	}
+
+	/** 1行＝「材料,代わり,ひとこと」 */
+	private void saveSubstitute(String[] cells) {
+		Ingredient ingredient = findOrCreateIngredient(cells[0]);
+		substitutes.findByIngredientAndName(ingredient, cells[1]).ifPresentOrElse(
+				saved -> saved.setNote(cells[2]),
+				() -> substitutes.save(new Substitute(ingredient, cells[1], cells[2])));
+	}
+
+	private Ingredient findOrCreateIngredient(String name) {
+		return ingredients.findByName(name).orElseGet(() -> ingredients.save(new Ingredient(name)));
 	}
 }
